@@ -487,6 +487,9 @@ select {
   font-size: 11.5px;
   font-weight: 700;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: 0 2px 8px rgba(21, 41, 48, 0.04);
 }
 
@@ -783,8 +786,10 @@ select {
 
 .section-header-row {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .section-en-label {
@@ -1929,7 +1934,10 @@ select {
 .hero-top-row {
   width: 100%;
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .tag-demo-pill {
@@ -1942,6 +1950,9 @@ select {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hero-illustration-area {
@@ -2596,10 +2607,66 @@ select {
 }
 
 .phone-dynamic-island {
-  width: 92px;
+  width: 96px;
   height: 22px;
   border-radius: 999px;
+  border: none;
   background-color: #141C20;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 8px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.phone-dynamic-island:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 2px rgba(42, 114, 130, 0.35);
+}
+
+.phone-dynamic-island:active {
+  transform: scale(0.96);
+}
+
+.dynamic-island-camera-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3B7C8C 0%, #1F3942 75%);
+  opacity: 0.85;
+}
+
+/* スマホ枠内のロック画面通知バナー（390pxベゼルの内側にピタッと収める） */
+.phone-device-bezel .live-lockscreen-toast-overlay {
+  position: absolute;
+  top: 42px;
+  left: 10px;
+  right: 10px;
+  width: auto;
+  max-width: none;
+  transform: none;
+  z-index: 95;
+}
+
+.phone-device-bezel .lockscreen-notif-card {
+  padding: 13px 14px;
+  gap: 11px;
+  border-radius: 18px;
+}
+
+.phone-device-bezel .lockscreen-app-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+}
+
+.phone-device-bezel .lockscreen-notif-title {
+  font-size: 13.5px;
+}
+
+.phone-device-bezel .lockscreen-notif-text {
+  font-size: 12px;
 }
 
 /* スマホ画面内スクロール領域（PC用の太いスクロールバーを非表示化） */
@@ -3094,7 +3161,8 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .hero-umbrella-name-pill {
@@ -3108,6 +3176,60 @@ select {
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* スマホ画面プレビュー内での見切れ完全防止ルール */
+.phone-screen-scroll .umbrella-hero-card {
+  padding: 16px 14px 22px;
+}
+
+.phone-screen-scroll .hero-top-row {
+  justify-content: center;
+  gap: 6px;
+}
+
+.phone-screen-scroll .tag-demo-pill,
+.phone-screen-scroll .hero-umbrella-name-pill {
+  font-size: 11px;
+  padding: 4px 10px;
+  max-width: 100%;
+}
+
+.phone-screen-scroll .home-status-pill {
+  font-size: 11px;
+  padding: 5px 10px;
+  max-width: 100%;
+}
+
+.phone-screen-scroll .section-jp-title {
+  font-size: 17px;
+}
+
+.phone-screen-scroll .device-item-card {
+  flex-wrap: wrap;
+  padding: 14px 15px;
+  gap: 10px;
+}
+
+.phone-screen-scroll .device-info {
+  min-width: 170px;
+}
+
+.phone-screen-scroll .umbrella-register-card {
+  padding: 16px 14px;
+}
+
+.phone-screen-scroll .add-dest-actions {
+  flex-wrap: wrap;
+}
+
+.phone-screen-scroll .dest-cancel-btn,
+.phone-screen-scroll .dest-submit-btn {
+  flex: 1;
+  text-align: center;
 }
 
 .device-name-row {
@@ -3265,7 +3387,13 @@ select {
 .pairing-input-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.pairing-input-row .dest-text-input {
+  flex: 1;
+  min-width: 160px;
 }
 
 .pairing-scan-btn {
@@ -3318,7 +3446,8 @@ select {
 .device-header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .unregister-reset-btn {
@@ -3563,4 +3692,250 @@ select {
     height: calc(66px + env(safe-area-inset-bottom));
     padding-bottom: max(4px, env(safe-area-inset-bottom));
   }
+
+  .umbrella-hero-card {
+    padding: 16px 14px 22px;
+  }
+
+  .hero-top-row {
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tag-demo-pill,
+  .hero-umbrella-name-pill,
+  .home-status-pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    max-width: 100%;
+  }
+
+  .section-jp-title {
+    font-size: 17px;
+  }
+
+  .device-item-card {
+    flex-wrap: wrap;
+    padding: 14px 15px;
+    gap: 10px;
+  }
+
+  .device-info {
+    min-width: 170px;
+  }
+}
+
+/* ==========================================================
+   8. デモ動画撮影用：自動実演ボタン ＆ フローティングミニリモコン
+   ========================================================== */
+
+.demo-action-btn.tour-running {
+  background-color: #C86D3B;
+  border-color: #C86D3B;
+  color: #FFFFFF;
+  animation: tourPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes tourPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(200, 109, 59, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(200, 109, 59, 0);
+  }
+}
+
+.demo-floating-remote {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 160;
+  width: 248px;
+  border-radius: 18px;
+  background: rgba(21, 41, 48, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
+  overflow: hidden;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+
+.demo-floating-remote.collapsed {
+  width: auto;
+  border-radius: 999px;
+}
+
+.demo-remote-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 10px;
+}
+
+.demo-remote-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 3px 4px;
+}
+
+.remote-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #FF8A50;
+  box-shadow: 0 0 8px #FF8A50;
+}
+
+.demo-remote-hide-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.demo-remote-hide-btn:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.demo-remote-tour-status {
+  padding: 5px 12px 7px;
+  background: rgba(200, 109, 59, 0.28);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-weight: 700;
+  color: #FFE0C2;
+}
+
+.demo-remote-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.remote-tour-main-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: none;
+  background-color: #3693A8;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.remote-tour-main-btn:hover {
+  background-color: #2B7E91;
+}
+
+.remote-tour-main-btn.running {
+  background-color: #C86D3B;
+}
+
+.remote-row-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.remote-group-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.remote-mini-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.remote-mini-btn {
+  flex: 1;
+  min-width: 64px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.remote-mini-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.remote-mini-btn.active {
+  background-color: #3693A8;
+  border-color: #54B4C9;
+  color: #FFFFFF;
+}
+
+.remote-mini-btn.fire {
+  background: rgba(255, 243, 224, 0.12);
+  border-color: rgba(255, 213, 79, 0.35);
+  color: #FFE082;
+}
+
+.remote-mini-btn.fire:hover {
+  background: rgba(255, 213, 79, 0.25);
+}
+
+.remote-tip-note {
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.68);
+  line-height: 1.4;
+}
+
+.demo-remote-restore-dot {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 160;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(21, 41, 48, 0.55);
+  color: #FFFFFF;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.demo-remote-restore-dot:hover {
+  opacity: 1;
+  transform: scale(1.08);
 }

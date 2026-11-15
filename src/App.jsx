@@ -10,7 +10,12 @@ import {
   Smartphone,
   Monitor,
   Send,
-  Maximize
+  Maximize,
+  Play,
+  Square,
+  ChevronUp,
+  ChevronDown,
+  EyeOff
 } from 'lucide-react';
 import HomeView from './components/HomeView';
 import SettingsView from './components/SettingsView';
@@ -300,6 +305,13 @@ export default function App() {
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isIosGuideOpen, setIsIosGuideOpen] = useState(false);
   const [activeToast, setActiveToast] = useState(null);
+
+  // デモ動画撮影用：自動実演ツアー＆ミニリモコン状態
+  const [isAutoTourRunning, setIsAutoTourRunning] = useState(false);
+  const [autoTourStepLabel, setAutoTourStepLabel] = useState('');
+  const [isRemoteOpen, setIsRemoteOpen] = useState(false);
+  const [isRemoteHidden, setIsRemoteHidden] = useState(false);
+  const autoTourTimersRef = useRef([]);
 
   // 天気データの更新処理（forceRefresh=true時は15分キャッシュをバイパスして再取得）
   const loadWeather = useCallback(
@@ -599,6 +611,111 @@ export default function App() {
     firedMinuteKeysRef.current.clear();
   };
 
+  // スマホ画面上部 Dynamic Island（黒いノッチ）タップ時の通知発火ショートカット（動画撮影用）
+  const handleDynamicIslandTap = () => {
+    clearTodaySentLog();
+    firedMinuteKeysRef.current.clear();
+    if (umbrellaLocation === 'home' && settings.enableEnhanced) {
+      handleTriggerNotification('enhanced', 'home');
+      return;
+    }
+    if (umbrellaLocation === 'office') {
+      handleTriggerNotification('return', 'office');
+      return;
+    }
+    handleTriggerNotification('departure');
+  };
+
+  // 1タップ自動実演ツアー（スマホデモ動画撮影用シナリオ再生）の停止処理
+  const stopAutoDemoTour = useCallback(() => {
+    autoTourTimersRef.current.forEach((id) => window.clearTimeout(id));
+    autoTourTimersRef.current = [];
+    setIsAutoTourRunning(false);
+    setAutoTourStepLabel('');
+  }, []);
+
+  // 1タップ自動実演ツアーの開始処理（約18秒で主要機能を自動巡回）
+  const startAutoDemoTour = () => {
+    if (isAutoTourRunning) {
+      stopAutoDemoTour();
+      return;
+    }
+
+    // 事前準備：重複抑制ログをクリアし、雨予報(70%)・傘＝玄関・ホーム画面からスタート
+    clearTodaySentLog();
+    firedMinuteKeysRef.current.clear();
+    setActiveToast(null);
+    setIsNotifModalOpen(false);
+    setIsIosGuideOpen(false);
+    setWeatherMode('demo_rainy');
+    setUmbrellaLocation('home');
+    setActiveTab('home');
+    setIsAutoTourRunning(true);
+    setAutoTourStepLabel('① ホーム画面（雨予報70%・傘は玄関）');
+
+    const scheduleStep = (delayMs, fn) => {
+      const id = window.setTimeout(fn, delayMs);
+      autoTourTimersRef.current.push(id);
+    };
+
+    // 2.6秒後：出発10分前の強化通知バナーを発火
+    scheduleStep(2600, () => {
+      clearTodaySentLog();
+      setAutoTourStepLabel('② 出発10分前の「強化通知」を発火');
+      dispatchNotification({
+        type: 'enhanced',
+        forceLocation: 'home',
+        source: 'manual_test'
+      });
+    });
+
+    // 6.4秒後：傘の状態画面へ移動（スマートタグ＆センサー検知）
+    scheduleStep(6400, () => {
+      setActiveToast(null);
+      setActiveTab('umbrella');
+      setAutoTourStepLabel('③ 傘の状態（マイ傘＆スマートタグ検知）');
+    });
+
+    // 9.4秒後：傘の場所を「会社」に切り替え
+    scheduleStep(9400, () => {
+      setUmbrellaLocation('office');
+      setAutoTourStepLabel('④ 傘の検知場所を「会社」へ切り替え');
+    });
+
+    // 11.6秒後：帰宅前通知（会社に傘ありパターンA）を発火
+    scheduleStep(11600, () => {
+      clearTodaySentLog();
+      setAutoTourStepLabel('⑤ 帰宅前通知（会社の置き傘リマインド）');
+      dispatchNotification({
+        type: 'return',
+        forceLocation: 'office',
+        source: 'manual_test'
+      });
+    });
+
+    // 15.0秒後：通知履歴画面へ移動して記録を確認
+    scheduleStep(15000, () => {
+      setActiveToast(null);
+      setActiveTab('history');
+      setAutoTourStepLabel('⑥ 通知履歴でリマインド記録を確認');
+    });
+
+    // 18.2秒後：ホーム画面（傘＝玄関）に戻してツアー完了
+    scheduleStep(18200, () => {
+      setUmbrellaLocation('home');
+      setActiveTab('home');
+      setIsAutoTourRunning(false);
+      setAutoTourStepLabel('');
+      autoTourTimersRef.current = [];
+    });
+  };
+
+  useEffect(() => {
+    return () => {
+      autoTourTimersRef.current.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
+
   // iPhone導入案内モーダルからのブラウザ通知許可リクエスト
   const handleAllowNotification = () => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
@@ -745,8 +862,24 @@ export default function App() {
           </label>
         </div>
 
-        {/* 通知テスト＆iPhone案内 */}
+        {/* 通知テスト・自動実演＆iPhone案内 */}
         <div className="demo-extra-actions">
+          <button
+            type="button"
+            className={`demo-action-btn ${isAutoTourRunning ? 'tour-running' : ''}`}
+            onClick={startAutoDemoTour}
+            title="スマホ動画撮影用：ホーム→強化通知→傘の状態→帰宅前通知→履歴を約18秒で自動再生します"
+          >
+            {isAutoTourRunning ? (
+              <>
+                <Square size={12} /> 自動実演を停止
+              </>
+            ) : (
+              <>
+                <Play size={12} /> 🎬 自動実演
+              </>
+            )}
+          </button>
           <button
             type="button"
             className="demo-action-btn"
@@ -778,12 +911,14 @@ export default function App() {
         </div>
       )}
 
-      {/* ライブ通知トースト（発火時に画面上部へロック画面風ポップアップ） */}
-      <LiveLockScreenToast
-        activeToast={activeToast}
-        onClose={() => setActiveToast(null)}
-        onNavigate={setActiveTab}
-      />
+      {/* PCワイド表示時のライブ通知トースト（スマホ画面プレビュー時はスマホ枠内に描画） */}
+      {displayMode !== 'mobile_frame' && (
+        <LiveLockScreenToast
+          activeToast={activeToast}
+          onClose={() => setActiveToast(null)}
+          onNavigate={setActiveTab}
+        />
+      )}
 
       {/* スマホ設計PDF 3ページ目：通知の文面（ロック画面通知3種）モーダル */}
       <NotificationPreviewModal
@@ -806,9 +941,24 @@ export default function App() {
           <div className="phone-device-bezel">
             <div className="phone-notch-bar">
               <span className="phone-status-time">{liveTimeLabel || '9:41'}</span>
-              <div className="phone-dynamic-island" />
+              <button
+                type="button"
+                className="phone-dynamic-island"
+                onClick={handleDynamicIslandTap}
+                title="タップでロック画面通知（デモ）を鳴らす"
+                aria-label="タップでロック画面通知（デモ）を鳴らす"
+              >
+                <span className="dynamic-island-camera-dot" />
+              </button>
               <span className="phone-status-Right">5G 100%</span>
             </div>
+
+            {/* スマホ画面枠内にピタッと収まるロック画面通知トースト */}
+            <LiveLockScreenToast
+              activeToast={activeToast}
+              onClose={() => setActiveToast(null)}
+              onNavigate={setActiveTab}
+            />
 
             <div className="phone-screen-scroll">
               {renderActiveView()}
@@ -952,6 +1102,152 @@ export default function App() {
               );
             })}
           </nav>
+        </div>
+      )}
+
+      {/* スマホデモ動画撮影用・フローティングミニリモコン（全画面モードやスマホ枠の横で手元操作可能） */}
+      {isRemoteHidden ? (
+        <button
+          type="button"
+          className="demo-remote-restore-dot"
+          onClick={() => setIsRemoteHidden(false)}
+          title="撮影ミニリモコンを再表示"
+        >
+          🎬
+        </button>
+      ) : (
+        <div className={`demo-floating-remote ${isRemoteOpen ? 'open' : 'collapsed'}`}>
+          <div className="demo-remote-header">
+            <button
+              type="button"
+              className="demo-remote-toggle-btn"
+              onClick={() => setIsRemoteOpen((prev) => !prev)}
+            >
+              <span>🎬 撮影リモコン</span>
+              {isAutoTourRunning && <span className="remote-live-dot" />}
+              {isRemoteOpen ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+            </button>
+            <button
+              type="button"
+              className="demo-remote-hide-btn"
+              onClick={() => setIsRemoteHidden(true)}
+              title="リモコンを画面隅に隠す"
+            >
+              <EyeOff size={12} />
+            </button>
+          </div>
+
+          {isAutoTourRunning && autoTourStepLabel && (
+            <div className="demo-remote-tour-status">
+              <span>{autoTourStepLabel}</span>
+            </div>
+          )}
+
+          {isRemoteOpen && (
+            <div className="demo-remote-body">
+              <button
+                type="button"
+                className={`remote-tour-main-btn ${isAutoTourRunning ? 'running' : ''}`}
+                onClick={startAutoDemoTour}
+              >
+                {isAutoTourRunning ? (
+                  <>
+                    <Square size={12} /> 自動実演を停止
+                  </>
+                ) : (
+                  <>
+                    <Play size={12} /> 1タップ自動実演（約18秒）
+                  </>
+                )}
+              </button>
+
+              <div className="remote-row-group">
+                <span className="remote-group-label">天気切替</span>
+                <div className="remote-mini-pills">
+                  <button
+                    type="button"
+                    className={`remote-mini-btn ${weatherMode === 'demo_rainy' ? 'active' : ''}`}
+                    onClick={() => setWeatherMode('demo_rainy')}
+                  >
+                    🌧️ 雨 70%
+                  </button>
+                  <button
+                    type="button"
+                    className={`remote-mini-btn ${weatherMode === 'demo_sunny' ? 'active' : ''}`}
+                    onClick={() => setWeatherMode('demo_sunny')}
+                  >
+                    ☀️ 晴 10%
+                  </button>
+                </div>
+              </div>
+
+              <div className="remote-row-group">
+                <span className="remote-group-label">傘の位置</span>
+                <div className="remote-mini-pills">
+                  <button
+                    type="button"
+                    className={`remote-mini-btn ${umbrellaLocation === 'home' ? 'active' : ''}`}
+                    onClick={() => setUmbrellaLocation('home')}
+                  >
+                    🏠 玄関
+                  </button>
+                  <button
+                    type="button"
+                    className={`remote-mini-btn ${umbrellaLocation === 'office' ? 'active' : ''}`}
+                    onClick={() => setUmbrellaLocation('office')}
+                  >
+                    🏢 会社
+                  </button>
+                  <button
+                    type="button"
+                    className={`remote-mini-btn ${umbrellaLocation === 'unknown' ? 'active' : ''}`}
+                    onClick={() => setUmbrellaLocation('unknown')}
+                  >
+                    🚶 外出
+                  </button>
+                </div>
+              </div>
+
+              <div className="remote-row-group">
+                <span className="remote-group-label">通知発火（スマホ枠内バナー）</span>
+                <div className="remote-mini-pills">
+                  <button
+                    type="button"
+                    className="remote-mini-btn fire"
+                    onClick={() => {
+                      clearTodaySentLog();
+                      handleTriggerNotification('departure');
+                    }}
+                  >
+                    🔔 出発前
+                  </button>
+                  <button
+                    type="button"
+                    className="remote-mini-btn fire"
+                    onClick={() => {
+                      clearTodaySentLog();
+                      handleTriggerNotification('enhanced', 'home');
+                    }}
+                  >
+                    🔔 強化(玄関)
+                  </button>
+                  <button
+                    type="button"
+                    className="remote-mini-btn fire"
+                    onClick={() => {
+                      clearTodaySentLog();
+                      handleTriggerNotification('return', 'office');
+                    }}
+                  >
+                    🔔 帰宅(会社)
+                  </button>
+                </div>
+              </div>
+              <p className="remote-tip-note">
+                💡 スマホ画面上部の黒いノッチ（Dynamic Island）をタップしても通知が鳴ります
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>

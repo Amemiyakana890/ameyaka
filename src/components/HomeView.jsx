@@ -99,6 +99,13 @@ export default function HomeView({
     'ja-JP',
     { weekday: 'long' }
   ).format(today)}`;
+  const hour = today.getHours();
+  const greeting =
+    hour >= 5 && hour < 11
+      ? 'おはようございます'
+      : hour >= 11 && hour < 18
+      ? 'こんにちは'
+      : 'こんばんは';
 
   // 目的地追加フォームの開閉ステート
   const [showAddForm, setShowAddForm] = useState(false);
@@ -175,7 +182,7 @@ export default function HomeView({
       <header className="home-header">
         <div>
           <p className="date-label">{dateLabel}</p>
-          <h1 className="greeting-title">おはようございます</h1>
+          <h1 className="greeting-title">{greeting}</h1>
         </div>
       </header>
 

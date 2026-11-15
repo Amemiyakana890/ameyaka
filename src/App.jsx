@@ -306,8 +306,8 @@ export default function App() {
   const [isIosGuideOpen, setIsIosGuideOpen] = useState(false);
   const [activeToast, setActiveToast] = useState(null);
 
-  // デモ動画撮影用：自動実演ツアー（約52秒・3分プレゼン対応）＆ミニリモコン状態
-  const AUTO_TOUR_TOTAL_SEC = 52;
+  // デモ動画撮影用：自動実演ツアー（全体55秒：冒頭3秒の編集余白＋本編52秒）＆ミニリモコン状態
+  const AUTO_TOUR_TOTAL_SEC = 55;
   const [isAutoTourRunning, setIsAutoTourRunning] = useState(false);
   const [autoTourStepLabel, setAutoTourStepLabel] = useState('');
   const [autoTourElapsedSec, setAutoTourElapsedSec] = useState(0);
@@ -653,25 +653,26 @@ export default function App() {
     setAutoTourElapsedSec(0);
   }, []);
 
-  // 1タップ自動実演ツアーの開始処理（約52秒：3分プレゼンの45秒〜1分デモ動画枠に完全対応）
+  // 1タップ自動実演ツアーの開始処理（全体55秒：冒頭3秒の編集カット余白＋本編52秒）
   const startAutoDemoTour = () => {
     if (isAutoTourRunning) {
       stopAutoDemoTour();
       return;
     }
 
-    // 事前準備：重複抑制ログをクリアし、雨予報(70%)・傘＝玄関・ホーム画面からスタート
+    // 事前準備：重複抑制ログをクリアし、撮影リモコンを自動で最小化、ホーム画面からスタート
     clearTodaySentLog();
     firedMinuteKeysRef.current.clear();
     setActiveToast(null);
     setIsNotifModalOpen(false);
     setIsIosGuideOpen(false);
+    setIsRemoteOpen(false);
     setWeatherMode('demo_rainy');
     setUmbrellaLocation('home');
     setActiveTab('home');
     setIsAutoTourRunning(true);
     setAutoTourElapsedSec(0);
-    setAutoTourStepLabel('① [00-06s] ホーム画面（雨予報70%・傘は玄関）');
+    setAutoTourStepLabel('① [00-09s] ホーム画面（冒頭余白＋雨予報70%）');
     window.setTimeout(() => scrollDemoScreenTo(0), 60);
 
     // 1秒ごとの経過秒数カウンター
@@ -687,17 +688,17 @@ export default function App() {
       autoTourTimersRef.current.push(id);
     };
 
-    // 03.2秒：ホーム画面を下へスムーズにスクロール（時間帯別降水確率＆今日の予定を表示）
-    scheduleStep(3200, () => {
-      setAutoTourStepLabel('① [03-06s] 時間帯別降水確率＆今日の予定を確認');
+    // 05.5秒（冒頭でカーソル移動・最小化操作を終えてから動くよう延長）：ホーム画面を下へスクロール
+    scheduleStep(5500, () => {
+      setAutoTourStepLabel('① [05-09s] 時間帯別降水確率＆今日の予定を確認');
       scrollDemoScreenTo(250);
     });
 
-    // 06.2秒：ホーム画面トップへ戻り、朝の「出発前通知（08:00想定）」を発火
-    scheduleStep(6200, () => {
+    // 08.8秒：ホーム画面トップへ戻り、朝の「出発前通知（08:00想定）」を発火
+    scheduleStep(8800, () => {
       scrollDemoScreenTo(0);
       clearTodaySentLog();
-      setAutoTourStepLabel('② [06-12s] 朝の「出発前通知（08:00）」を発火');
+      setAutoTourStepLabel('② [09-15s] 朝の「出発前通知（08:00）」を発火');
       dispatchNotification({
         type: 'departure',
         forceLocation: 'home',
@@ -705,15 +706,15 @@ export default function App() {
       });
     });
 
-    // 11.4秒：1つ目の通知バナーを一旦閉じる
-    scheduleStep(11400, () => {
+    // 14.0秒：1つ目の通知バナーを一旦閉じる
+    scheduleStep(14000, () => {
       setActiveToast(null);
     });
 
-    // 12.2秒：出発10分前の「強化通知（08:20想定・傘がまだ玄関にある時）」を発火
-    scheduleStep(12200, () => {
+    // 14.8秒：出発10分前の「強化通知（08:20想定・傘がまだ玄関にある時）」を発火
+    scheduleStep(14800, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('③ [12-19s] 出発10分前の「強化通知（玄関に傘あり）」');
+      setAutoTourStepLabel('③ [15-22s] 出発10分前の「強化通知（玄関に傘あり）」');
       dispatchNotification({
         type: 'enhanced',
         forceLocation: 'home',
@@ -721,31 +722,31 @@ export default function App() {
       });
     });
 
-    // 19.0秒：通知を閉じ、「傘の状態」タブへ遷移（マイ傘イラスト＆スマートタグ検知）
-    scheduleStep(19000, () => {
+    // 21.8秒：通知を閉じ、「傘の状態」タブへ遷移（マイ傘イラスト＆スマートタグ検知）
+    scheduleStep(21800, () => {
       setActiveToast(null);
       setActiveTab('umbrella');
-      setAutoTourStepLabel('④ [19-24s] 傘の状態（マイ傘1本＆スマートタグ検知）');
+      setAutoTourStepLabel('④ [22-27s] 傘の状態（マイ傘1本＆スマートタグ検知）');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
-    // 24.0秒：「傘の状態」画面を下へスクロール（マイ傘登録＆3ステップ図解を表示）
-    scheduleStep(24000, () => {
-      setAutoTourStepLabel('④ [24-29s] マイ傘登録（1本限定）＆3ステップ図解');
+    // 26.8秒：「傘の状態」画面を下へスクロール（マイ傘登録＆3ステップ図解を表示）
+    scheduleStep(26800, () => {
+      setAutoTourStepLabel('④ [27-32s] マイ傘登録（1本限定）＆3ステップ図解');
       scrollDemoScreenTo(340);
     });
 
-    // 29.2秒：上へスクロールして戻り、傘の検知場所を「🏠 玄関」→「🏢 会社」へ切り替え
-    scheduleStep(29200, () => {
+    // 32.0秒：上へスクロールして戻り、傘の検知場所を「🏠 玄関」→「🏢 会社」へ切り替え
+    scheduleStep(32000, () => {
       scrollDemoScreenTo(0);
       setUmbrellaLocation('office');
-      setAutoTourStepLabel('⑤ [29-36s] オフィス到着（検知場所が「会社」へ変化）');
+      setAutoTourStepLabel('⑤ [32-39s] オフィス到着（検知場所が「会社」へ変化）');
     });
 
-    // 36.0秒：夕方の「帰宅前通知（18:00想定・会社に傘ありパターンA）」を発火
-    scheduleStep(36000, () => {
+    // 38.8秒：夕方の「帰宅前通知（18:00想定・会社に傘ありパターンA）」を発火
+    scheduleStep(38800, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('⑥ [36-42s] 帰宅前通知（会社の置き傘リマインド）');
+      setAutoTourStepLabel('⑥ [39-45s] 帰宅前通知（会社の置き傘リマインド）');
       dispatchNotification({
         type: 'return',
         forceLocation: 'office',
@@ -753,36 +754,36 @@ export default function App() {
       });
     });
 
-    // 42.0秒：通知を閉じ、「設定」画面へ遷移（ログイン不要・地域・通知時刻設定）
-    scheduleStep(42000, () => {
+    // 44.8秒：通知を閉じ、「設定」画面へ遷移（ログイン不要・地域・通知時刻設定）
+    scheduleStep(44800, () => {
       setActiveToast(null);
       setActiveTab('settings');
-      setAutoTourStepLabel('⑦ [42-47s] 設定画面（ログイン・GPS不要の簡単設定）');
+      setAutoTourStepLabel('⑦ [45-50s] 設定画面（ログイン・GPS不要の簡単設定）');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
-    // 44.5秒：「設定」画面を少し下へスクロールして出発・帰宅・しきい値を見せる
-    scheduleStep(44500, () => {
+    // 47.3秒：「設定」画面を少し下へスクロールして出発・帰宅・しきい値を見せる
+    scheduleStep(47300, () => {
       scrollDemoScreenTo(240);
     });
 
-    // 47.0秒：「通知履歴」画面へ遷移し、今日発火した3種の通知履歴を確認
-    scheduleStep(47000, () => {
+    // 49.8秒：「通知履歴」画面へ遷移し、今日発火した3種の通知履歴を確認
+    scheduleStep(49800, () => {
       setActiveTab('history');
-      setAutoTourStepLabel('⑧ [47-52s] 通知履歴で本日のリマインド記録を確認');
+      setAutoTourStepLabel('⑧ [50-55s] 通知履歴で本日のリマインド記録を確認');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
-    // 50.5秒：最後にホーム画面（傘＝玄関）に戻してエンディング
-    scheduleStep(50500, () => {
+    // 53.2秒：最後にホーム画面（傘＝玄関）に戻してエンディング
+    scheduleStep(53200, () => {
       setUmbrellaLocation('home');
       setActiveTab('home');
       setAutoTourStepLabel('🎬 フィナーレ（ホーム画面）');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
-    // 52.0秒：自動実演ツアー完了
-    scheduleStep(52000, () => {
+    // 55.0秒：自動実演ツアー完了
+    scheduleStep(55000, () => {
       stopAutoDemoTour();
     });
   };
@@ -956,7 +957,7 @@ export default function App() {
               </>
             ) : (
               <>
-                <Play size={12} /> 🎬 自動実演（52秒）
+                <Play size={12} /> 🎬 自動実演（55秒）
               </>
             )}
           </button>
@@ -1249,7 +1250,7 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <Play size={12} /> 1タップ自動実演（約52秒）
+                    <Play size={12} /> 1タップ自動実演（約55秒）
                   </>
                 )}
               </button>

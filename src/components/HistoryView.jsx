@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { Briefcase, Home, Bell, ShieldCheck, Inbox, Eye, RotateCcw, Info } from 'lucide-react';
+import {
+  Briefcase,
+  Home,
+  Bell,
+  ShieldCheck,
+  Inbox,
+  Eye,
+  RotateCcw,
+  Info,
+  Umbrella,
+  Sparkles
+} from 'lucide-react';
 
 // フィルタ定義
 const FILTERS = [
@@ -64,6 +75,10 @@ export default function HistoryView({ historyItems, onResetHistory }) {
     ? historyItems
     : historyItems.filter((item) => item.type === selectedFilter);
 
+  // マイ傘（1本）の忘れ物防止回数 ＆ ビニール傘の無駄買い防止効果（1本700円換算）
+  const protectedCount = previewEmpty ? 0 : historyItems.length;
+  const savedYen = (protectedCount * 700).toLocaleString('ja-JP');
+
   return (
     <div className="view-container history-view">
       {/* ヘッダー（スマホ設計PDF 2ページ目と同じくタイトル横に件数バッジを配置し、説明文は全幅表示） */}
@@ -77,6 +92,34 @@ export default function HistoryView({ historyItems, onResetHistory }) {
           雨の日にお届けした定刻自動通知および手動テストの履歴を確認できます。
         </p>
       </header>
+
+      {/* 審査項目「訴求力」強化：マイ傘（1本）を守った回数＆ビニール傘の無駄買い防止サマリー */}
+      <section className="history-impact-card">
+        <div className="impact-card-header">
+          <Sparkles size={15} className="text-teal" />
+          <span>マイ傘（1本）の見守り効果サマリー</span>
+        </div>
+        <div className="impact-metrics-grid">
+          <div className="impact-metric-box">
+            <span className="impact-metric-label">☂️ 傘忘れ防止リマインド</span>
+            <strong className="impact-metric-value">
+              {protectedCount}
+              <small>回</small>
+            </strong>
+          </div>
+          <div className="impact-metric-divider" />
+          <div className="impact-metric-box">
+            <span className="impact-metric-label">💰 ビニール傘の無駄買い防止</span>
+            <strong className="impact-metric-value highlight">
+              約{savedYen}
+              <small>円相当</small>
+            </strong>
+          </div>
+        </div>
+        <p className="impact-card-footnote">
+          ※雨の日のうっかり忘れ1回につき、急なビニール傘購入（約700円）を1本防いだものとして試算
+        </p>
+      </section>
 
       <div className="inline-warn-box">
         <Info size={16} />

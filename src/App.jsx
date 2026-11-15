@@ -301,10 +301,11 @@ export default function App() {
     }
   });
 
-  // モーダル・ライブ通知トースト状態
+  // モーダル・ライブ通知トースト・未読履歴ドット状態
   const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
   const [isIosGuideOpen, setIsIosGuideOpen] = useState(false);
   const [activeToast, setActiveToast] = useState(null);
+  const [unreadHistoryCount, setUnreadHistoryCount] = useState(0);
 
   // デモ動画撮影用：自動実演ツアー（全体55秒：冒頭3秒の編集余白＋本編52秒）＆ミニリモコン状態
   const AUTO_TOUR_TOTAL_SEC = 55;
@@ -488,6 +489,7 @@ export default function App() {
         }
         return updatedHistory;
       });
+      setUnreadHistoryCount((prev) => prev + 1);
 
       // 2. ブラウザ通知（許可されている場合）
       triggerBrowserNotification(payload);
@@ -653,6 +655,19 @@ export default function App() {
     setAutoTourElapsedSec(0);
   }, []);
 
+  // タブ切り替え時に画面のスクロール位置を常に一番上へリセットし、通知履歴を開いた時は未読ドットを消す
+  useEffect(() => {
+    if (phoneScrollRef.current) {
+      phoneScrollRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (activeTab === 'history') {
+      setUnreadHistoryCount(0);
+    }
+  }, [activeTab]);
+
   // 1タップ自動実演ツアーの開始処理（全体55秒：冒頭3秒の編集カット余白＋本編52秒）
   const startAutoDemoTour = () => {
     if (isAutoTourRunning) {
@@ -660,7 +675,21 @@ export default function App() {
       return;
     }
 
-    // 事前準備：重複抑制ログをクリアし、撮影リモコンを自動で最小化、ホーム画面からスタート
+    // 事前準備：マイ傘が未登録の場合は自動でデモ登録状態にし、スマートタグ連携の賢さを1秒目からフル表示する
+    if (!umbrellaProfile?.isRegistered) {
+      handleSaveUmbrellaProfile({
+        isRegistered: true,
+        name: umbrellaProfile?.name || 'いつもの傘',
+        tagType: 'airtag_sensor',
+        tagLabel: 'Apple AirTag ＋ 傘立てセンサー',
+        shortTagLabel: 'AirTag 併用',
+        pairingId: 'umbrella_stand_01',
+        colorId: umbrellaProfile?.colorId || 'teal',
+        updatedAt: 'デモ登録中'
+      });
+    }
+
+    // 重複抑制ログをクリアし、撮影リモコンを自動で最小化、ホーム画面からスタート
     clearTodaySentLog();
     firedMinuteKeysRef.current.clear();
     setActiveToast(null);
@@ -1048,6 +1077,7 @@ export default function App() {
             <nav className="phone-bottom-tabbar">
               {navItems.map((item) => {
                 const IconComponent = item.icon;
+                const showUnread = item.id === 'history' && unreadHistoryCount > 0;
                 return (
                   <button
                     key={item.id}
@@ -1055,7 +1085,10 @@ export default function App() {
                     className={`mobile-tab-btn ${activeTab === item.id ? 'active' : ''}`}
                     onClick={() => setActiveTab(item.id)}
                   >
-                    <IconComponent size={20} />
+                    <span className="nav-icon-wrap">
+                      <IconComponent size={20} />
+                      {showUnread && <span className="nav-unread-dot" />}
+                    </span>
                     <span>{item.label}</span>
                   </button>
                 );
@@ -1081,6 +1114,7 @@ export default function App() {
               <nav className="sidebar-nav">
                 {navItems.map((item) => {
                   const IconComponent = item.icon;
+                  const showUnread = item.id === 'history' && unreadHistoryCount > 0;
                   return (
                     <button
                       key={item.id}
@@ -1088,7 +1122,10 @@ export default function App() {
                       className={`sidebar-nav-btn ${activeTab === item.id ? 'active' : ''}`}
                       onClick={() => setActiveTab(item.id)}
                     >
-                      <IconComponent size={19} />
+                      <span className="nav-icon-wrap">
+                        <IconComponent size={19} />
+                        {showUnread && <span className="nav-unread-dot" />}
+                      </span>
                       <span>{item.label}</span>
                     </button>
                   );
@@ -1170,6 +1207,7 @@ export default function App() {
           <nav className="mobile-tabbar">
             {navItems.map((item) => {
               const IconComponent = item.icon;
+              const showUnread = item.id === 'history' && unreadHistoryCount > 0;
               return (
                 <button
                   key={item.id}
@@ -1177,7 +1215,10 @@ export default function App() {
                   className={`mobile-tab-btn ${activeTab === item.id ? 'active' : ''}`}
                   onClick={() => setActiveTab(item.id)}
                 >
-                  <IconComponent size={20} />
+                  <span className="nav-icon-wrap">
+                    <IconComponent size={20} />
+                    {showUnread && <span className="nav-unread-dot" />}
+                  </span>
                   <span>{item.label}</span>
                 </button>
               );

@@ -11,19 +11,24 @@ import {
   Settings,
   MapPin,
   AlertTriangle,
-  Send
+  Send,
+  RotateCcw
 } from 'lucide-react';
 import { PRESET_REGIONS } from '../data/regions';
 
 export default function SettingsView({
   settings,
   weatherSource,
+  weatherProviderLabel,
+  serverDiscordConfigured,
   onSaveSettings,
-  onTriggerNotification
+  onTriggerNotification,
+  onResetDedupLog
 }) {
   // 編集中のローカルステート
   const [draft, setDraft] = useState({ ...settings });
   const [savedToast, setSavedToast] = useState(false);
+  const [dedupResetToast, setDedupResetToast] = useState(false);
 
   // 有効な通知件数をカウント
   const enabledCount =
@@ -52,6 +57,13 @@ export default function SettingsView({
     onTriggerNotification(type, forceLocation, draft);
   };
 
+  const handleResetDedup = (e) => {
+    e.stopPropagation();
+    if (onResetDedupLog) onResetDedupLog();
+    setDedupResetToast(true);
+    setTimeout(() => setDedupResetToast(false), 2400);
+  };
+
   return (
     <form className="view-container settings-view" onSubmit={handleSubmit}>
       {/* ヘッダー */}
@@ -59,7 +71,7 @@ export default function SettingsView({
         <span className="section-en-label">NOTIFICATION</span>
         <h1 className="page-main-title">通知設定</h1>
         <p className="page-subtitle">
-          通知条件の設定と手動テストができます。設定時刻での自動通知は未実装です。
+          雨の可能性がある日だけ、設定した通知時刻（および手動テスト時）にお知らせします。
         </p>
       </header>
 
@@ -130,7 +142,7 @@ export default function SettingsView({
             </div>
             <div className="timing-info">
               <strong className="timing-title">強化通知</strong>
-              <span className="timing-sub">雨予報で傘が玄関にあるとき</span>
+              <span className="timing-sub">雨予報で出発10分前に傘が玄関にあるとき</span>
             </div>
             <button
               type="button"
@@ -152,11 +164,13 @@ export default function SettingsView({
             <span className="section-en-label">SCHEDULE</span>
             <h2 className="card-section-title">時刻と対象時間帯</h2>
             <p className="card-desc-text">
-              外出から次の帰宅までを対象に、雨が降るか判定します。
+              外出から次の帰宅までを対象に雨が降るか判定し、通知時刻に自動でリマインドします。
             </p>
           </div>
           <span className={`badge-pill ${weatherSource === 'real_api' ? 'badge-pill-teal' : 'badge-pill-warn'}`}>
-            {weatherSource === 'real_api' ? 'Open-Meteo取得' : '天気デモ値'}
+            {weatherSource === 'real_api'
+              ? `${weatherProviderLabel || 'Open-Meteo'}取得`
+              : '天気デモ値'}
           </span>
         </div>
 
@@ -297,17 +311,19 @@ export default function SettingsView({
         </div>
       </section>
 
-      {/* 4. 手動デモ通知カード */}
+      {/* 4. サーバー管理型Discord連携 ＆ 通知テストカード */}
       <section className="settings-card">
         <div className="card-header-split">
           <div>
-            <span className="section-en-label">DEMO TEST</span>
-            <h2 className="card-section-title">通知テスト（手動デモ）</h2>
+            <span className="section-en-label">SERVER NOTIFY &amp; DEMO TEST</span>
+            <h2 className="card-section-title">外部通知連携（サーバー管理）＆ テスト送信</h2>
             <p className="card-desc-text">
-              ボタンを押したときだけ、画面内通知と履歴への記録を行います。設定時刻での自動配信やDiscordなどへの外部送信は行いません。Webhook URLをこの画面やブラウザーに入力しないでください。
+              セキュリティ保護のため、Webhook URLはブラウザーやLocalStorageには一切保存せず、サーバー側の環境変数（<code>DISCORD_WEBHOOK_URL</code>）のみで管理します。
             </p>
           </div>
-          <span className="badge-pill badge-pill-warn">自動配信なし</span>
+          <span className={`badge-pill ${serverDiscordConfigured ? 'badge-pill-teal' : 'badge-pill-warn'}`}>
+            {serverDiscordConfigured ? 'サーバーDiscord連携中' : '画面内・ブラウザ通知モード'}
+          </span>
         </div>
 
         <div className="test-fire-buttons-grid">
@@ -342,7 +358,7 @@ export default function SettingsView({
         </div>
       </section>
 
-      {/* 5. 通知の最適化カード */}
+      {/* 5. 通知の最適化カード（重複通知の自動抑制） */}
       <section
         className="settings-card optimization-card"
         onClick={() => handleToggle('optimizeDuplicate')}
@@ -351,13 +367,30 @@ export default function SettingsView({
           <ShieldCheck size={18} />
         </div>
         <div className="timing-info">
-          <strong className="timing-title">通知の最適化（設定表示のみ）</strong>
-          <span className="timing-sub">重複通知の自動抑制は未実装です</span>
+          <strong className="timing-title">通知の最適化（重複防止：1日1回まで）</strong>
+          <span className="timing-sub">
+            同じ種類の通知を1日1回までに制限し、傘が玄関から持ち出された後は強化通知を送りません
+          </span>
         </div>
+        <button
+          type="button"
+          className="reset-history-link"
+          onClick={handleResetDedup}
+          title="本日送信済みの重複防止フラグをリセットして再テスト可能にします"
+        >
+          <RotateCcw size={13} /> 本日分リセット
+        </button>
         <div className={`check-icon-wrap ${draft.optimizeDuplicate ? 'active' : ''}`}>
           <Check size={18} />
         </div>
       </section>
+
+      {dedupResetToast && (
+        <div className="saved-toast">
+          <Check size={16} />
+          <span>本日の重複防止記録をリセットしました（同じ通知を再度テスト送信できます）</span>
+        </div>
+      )}
 
       {/* 保存ボタン */}
       <button type="submit" className="primary-save-btn">
@@ -369,7 +402,7 @@ export default function SettingsView({
       {savedToast && (
         <div className="saved-toast">
           <Check size={16} />
-          <span>設定を保存し、ホーム画面と天気判定に反映しました！</span>
+          <span>設定を保存し、ホーム画面・定刻通知スケジューラーに反映しました！</span>
         </div>
       )}
     </form>

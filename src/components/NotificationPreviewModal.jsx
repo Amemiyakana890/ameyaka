@@ -105,9 +105,9 @@ export default function NotificationPreviewModal({
       >
         <div className="notif-sheet-header">
           <div>
-            <h2 className="notif-sheet-title">通知の文面（デモプレビュー）</h2>
+            <h2 className="notif-sheet-title">通知の文面（デモプレビュー＆テスト発火）</h2>
             <p className="notif-sheet-sub">
-              各カードから手動テストできます。設定時刻での自動配信や、Discordなどへの外部送信は行いません。
+              帰宅前通知は傘の場所で出し分けます。各カードを押すとテスト通知を発火し、履歴記録およびサーバー側Discord連携（設定時）を行います。
             </p>
           </div>
           <button type="button" className="notif-sheet-close-btn" onClick={onClose}>

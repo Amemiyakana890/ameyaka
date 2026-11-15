@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Umbrella,
   Home,
@@ -27,6 +27,14 @@ import {
 } from './services/weatherService';
 import {
   buildNotificationPayload,
+  calcTenMinutesBefore,
+  getCurrentTimeHHMM,
+  getTodayDateKey,
+  hasNotificationBeenSentToday,
+  markNotificationSentToday,
+  clearTodaySentLog,
+  fetchServerNotifyStatus,
+  sendExternalNotificationViaServer,
   triggerBrowserNotification
 } from './services/notificationService';
 import { PRESET_REGIONS, getRegionById } from './data/regions';
@@ -142,6 +150,18 @@ export default function App() {
   const [isPresentationMode, setIsPresentationMode] = useState(false);
   const [presentationError, setPresentationError] = useState('');
 
+  // サーバー側Discord Webhook環境変数の設定状態（URL自体はブラウザーに保持しない）
+  const [serverDiscordConfigured, setServerDiscordConfigured] = useState(false);
+
+  // 同一分内の定刻通知二重発火を防ぐためのメモリキャッシュ
+  const firedMinuteKeysRef = useRef(new Set());
+
+  useEffect(() => {
+    fetchServerNotifyStatus().then((status) => {
+      setServerDiscordConfigured(status.configured);
+    });
+  }, []);
+
   useEffect(() => {
     const handleFullscreenChange = () => {
       const isFullscreen = Boolean(document.fullscreenElement);
@@ -164,7 +184,7 @@ export default function App() {
     };
   }, []);
 
-  // 設定の読み込み（LocalStorage対応）
+  // 設定の読み込み（LocalStorage対応・Webhook URLはブラウザーに一切保存しない）
   const [settings, setSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('ameyaka_settings');
@@ -225,39 +245,46 @@ export default function App() {
   const [isIosGuideOpen, setIsIosGuideOpen] = useState(false);
   const [activeToast, setActiveToast] = useState(null);
 
-  // 天気データの更新処理
-  const loadWeather = useCallback(async () => {
-    setWeatherError(null);
-    if (weatherMode === 'demo_rainy') {
-      setWeather(getRainyDemoWeather(settings.regionId, settings.rainThreshold));
-      return;
-    }
-    if (weatherMode === 'demo_sunny') {
-      setWeather(getSunnyDemoWeather(settings.regionId, settings.rainThreshold));
-      return;
-    }
+  // 天気データの更新処理（forceRefresh=true時は15分キャッシュをバイパスして再取得）
+  const loadWeather = useCallback(
+    async (forceRefresh = false) => {
+      setWeatherError(null);
+      if (weatherMode === 'demo_rainy') {
+        setWeather(getRainyDemoWeather(settings.regionId, settings.rainThreshold));
+        return;
+      }
+      if (weatherMode === 'demo_sunny') {
+        setWeather(getSunnyDemoWeather(settings.regionId, settings.rainThreshold));
+        return;
+      }
 
-    // 実際のOpen-Meteo APIから取得
-    setWeatherLoading(true);
-    try {
-      const realData = await fetchRealWeather(settings.regionId, settings);
-      setWeather(realData);
-    } catch (err) {
-      setWeatherError(
-        err.message || '天気APIからの取得に失敗しました。デモデータ表示に切り替えることができます。'
-      );
-      const reg = getRegionById(settings.regionId);
-      setWeather((prev) => ({ ...prev, regionName: reg.name }));
-    } finally {
-      setWeatherLoading(false);
-    }
-  }, [weatherMode, settings]);
+      // 実際の天気APIから取得（15分キャッシュ＋Open-Meteo→気象庁フォールバック対応）
+      setWeatherLoading(true);
+      try {
+        const realData = await fetchRealWeather(
+          settings.regionId,
+          settings,
+          Boolean(forceRefresh)
+        );
+        setWeather(realData);
+      } catch (err) {
+        setWeatherError(
+          err.message || '天気APIからの取得に失敗しました。デモデータ表示に切り替えることができます。'
+        );
+        const reg = getRegionById(settings.regionId);
+        setWeather((prev) => ({ ...prev, regionName: reg.name }));
+      } finally {
+        setWeatherLoading(false);
+      }
+    },
+    [weatherMode, settings]
+  );
 
   useEffect(() => {
     loadWeather();
   }, [loadWeather]);
 
-  // 設定保存ハンドラ
+  // 設定保存ハンドラ（Webhook URLをブラウザーに保存しない安全設計）
   const handleSaveSettings = (newSettings) => {
     const safeSettings = { ...newSettings };
     delete safeSettings.discordWebhookUrl;
@@ -319,61 +346,184 @@ export default function App() {
     });
   };
 
-  // 手動のデモ通知を表示し、履歴へ記録する
+  // 通知実行の共通関数（手動テスト ＆ 定刻自動配信の両対応）
+  const dispatchNotification = useCallback(
+    async ({
+      type,
+      forceLocation = null,
+      overrideSettings = null,
+      customDest = null,
+      source = 'manual_test'
+    }) => {
+      const activeSettings = overrideSettings || settings;
+      const targetLocation = forceLocation || umbrellaLocation;
+      if (forceLocation && forceLocation !== umbrellaLocation) {
+        setUmbrellaLocation(forceLocation);
+      }
+      const targetUmbrella = UMBRELLA_STATES[targetLocation] || umbrellaStatus;
+
+      // 仕様書 5.3：強化通知は傘が玄関（home）にあるときのみ有効。玄関から取り出されていたら送らない
+      if (
+        type === 'enhanced' &&
+        source === 'scheduled' &&
+        (!targetUmbrella.umbrellaPresent || targetUmbrella.location !== 'home')
+      ) {
+        return;
+      }
+
+      const payload = buildNotificationPayload(
+        type,
+        weather,
+        targetUmbrella,
+        activeSettings,
+        customDest
+      );
+
+      // 仕様書 5.3「通知の最適化（重複防止）」：同じ種類の通知は1日1回まで
+      const alreadySentToday = hasNotificationBeenSentToday(payload.dedupKey);
+      if (activeSettings.optimizeDuplicate && alreadySentToday) {
+        if (source === 'scheduled') {
+          // 定刻自動配信時は重複送信を完全にスキップ
+          return;
+        }
+        // 手動テスト時は重複抑制が働いたことをトーストで分かりやすく案内
+        setActiveToast({
+          ...payload,
+          demoStatus: '通知の最適化：本日は同種の通知が送信済みのため重複記録を抑制しました'
+        });
+        return;
+      }
+
+      // 本日送信済みとして記録
+      markNotificationSentToday(payload.dedupKey);
+
+      // 1. 通知履歴の先頭に追加
+      const newItem = {
+        id: `${source}-${Date.now()}`,
+        recordSource: source,
+        type: payload.type,
+        timeLabel: payload.timeLabel,
+        title: payload.title,
+        message: payload.message
+      };
+
+      setHistoryItems((prev) => {
+        const updatedHistory = [newItem, ...prev];
+        try {
+          localStorage.setItem('ameyaka_history', JSON.stringify(updatedHistory));
+        } catch {
+          // ストレージ制限時はメモリ保持
+        }
+        return updatedHistory;
+      });
+
+      // 2. ブラウザ通知（許可されている場合）
+      triggerBrowserNotification(payload);
+
+      // 3. サーバー側API経由でのDiscord外部通知（Webhook URLはサーバー環境変数で管理）
+      const serverResult = await sendExternalNotificationViaServer(payload, weather);
+      const sourceLabel = source === 'scheduled' ? '定刻自動通知' : '手動テスト通知';
+      const externalLabel = serverResult.sent
+        ? '＋ サーバーからDiscord送信済み'
+        : '（画面内＆ブラウザー通知）';
+
+      // 4. 画面上部にロック画面風のトーストを表示
+      setActiveToast({
+        ...payload,
+        demoStatus: `${sourceLabel} ${externalLabel}`
+      });
+    },
+    [settings, umbrellaLocation, umbrellaStatus, weather]
+  );
+
+  // 手動テスト発火ハンドラ
   const handleTriggerNotification = (
     type,
     forceLocation = null,
     overrideSettings = null
   ) => {
-    const activeSettings = overrideSettings || settings;
-    const targetLocation = forceLocation || umbrellaLocation;
-    if (forceLocation && forceLocation !== umbrellaLocation) {
-      setUmbrellaLocation(forceLocation);
-    }
-    const targetUmbrella = UMBRELLA_STATES[targetLocation] || umbrellaStatus;
-
-    const payload = buildNotificationPayload(
+    dispatchNotification({
       type,
-      weather,
-      targetUmbrella,
-      activeSettings
-    );
-
-    // 1. 通知履歴の先頭に追加
-    const newItem = {
-      id: `test-${Date.now()}`,
-      recordSource: 'manual_test',
-      type: payload.type,
-      timeLabel: payload.timeLabel,
-      title: payload.title,
-      message: payload.message
-    };
-    const updatedHistory = [newItem, ...historyItems];
-    setHistoryItems(updatedHistory);
-    try {
-      localStorage.setItem('ameyaka_history', JSON.stringify(updatedHistory));
-    } catch {
-      // ストレージ制限時はメモリ保持
-    }
-
-    // 2. ブラウザ通知（許可されている場合）
-    triggerBrowserNotification(payload);
-
-    // 3. 画面上部にロック画面風のデモトーストを表示
-    setActiveToast({
-      ...payload,
-      demoStatus: '手動デモ通知（自動配信・外部送信なし）'
+      forceLocation,
+      overrideSettings,
+      source: 'manual_test'
     });
   };
 
-  // 通知履歴を初期状態に戻すハンドラ
+  // 定刻での自動通知スケジューラー（15秒ごとに現在時刻と設定通知時刻を照合）
+  useEffect(() => {
+    const checkScheduledNotifications = () => {
+      // 仕様書 5.1：雨が予想されない日（降水確率がしきい値未満）は通知しない
+      if (!weather?.needsUmbrella) return;
+
+      const now = new Date();
+      const currentHHMM = getCurrentTimeHHMM(now);
+      const todayKey = getTodayDateKey(now);
+
+      const tryFireScheduled = (slotId, fireParams) => {
+        const minuteGuardKey = `${todayKey}_${currentHHMM}_${slotId}`;
+        if (firedMinuteKeysRef.current.has(minuteGuardKey)) return;
+        firedMinuteKeysRef.current.add(minuteGuardKey);
+        dispatchNotification({
+          ...fireParams,
+          source: 'scheduled'
+        });
+      };
+
+      // 1. 出発前通知の定刻判定
+      if (settings.enableDeparture && currentHHMM === settings.departureNotifyTime) {
+        tryFireScheduled('departure', { type: 'departure' });
+      }
+
+      // 2. 強化通知の定刻判定（出発時刻の10分前 ＆ 傘が玄関にあるときのみ）
+      const enhancedTimeHHMM = calcTenMinutesBefore(settings.departureTime, true);
+      if (
+        settings.enableEnhanced &&
+        currentHHMM === enhancedTimeHHMM &&
+        umbrellaStatus.umbrellaPresent &&
+        umbrellaStatus.location === 'home'
+      ) {
+        tryFireScheduled('enhanced', { type: 'enhanced' });
+      }
+
+      // 3. 帰宅前通知の定刻判定（傘が会社にあればパターンA、それ以外はパターンB）
+      if (settings.enableReturn && currentHHMM === settings.returnNotifyTime) {
+        tryFireScheduled('return', { type: 'return' });
+      }
+
+      // 4. 追加目的地の通知時刻判定
+      const customList = settings.customDestinations || [];
+      customList.forEach((dest) => {
+        if (dest.notifyTime && currentHHMM === dest.notifyTime) {
+          tryFireScheduled(`dest_${dest.id}`, {
+            type: 'departure',
+            customDest: dest
+          });
+        }
+      });
+    };
+
+    checkScheduledNotifications();
+    const timerId = window.setInterval(checkScheduledNotifications, 15_000);
+    return () => window.clearInterval(timerId);
+  }, [weather, settings, umbrellaStatus, dispatchNotification]);
+
+  // 通知履歴および本日の重複防止ログを初期状態に戻すハンドラ
   const handleResetHistory = () => {
+    clearTodaySentLog();
+    firedMinuteKeysRef.current.clear();
     setHistoryItems(INITIAL_HISTORY);
     try {
       localStorage.setItem('ameyaka_history', JSON.stringify(INITIAL_HISTORY));
     } catch {
       // ignore
     }
+  };
+
+  // 本日の重複防止ログのみをリセットするハンドラ
+  const handleResetDedupLog = () => {
+    clearTodaySentLog();
+    firedMinuteKeysRef.current.clear();
   };
 
   // iPhone導入案内モーダルからのブラウザ通知許可リクエスト
@@ -398,7 +548,7 @@ export default function App() {
           weather={weather}
           weatherLoading={weatherLoading}
           weatherError={weatherError}
-          onRetryWeather={loadWeather}
+          onRetryWeather={() => loadWeather(true)}
           settings={settings}
           onAddDestination={handleAddDestination}
           onRemoveDestination={handleRemoveDestination}
@@ -412,8 +562,11 @@ export default function App() {
         <SettingsView
           settings={settings}
           weatherSource={weather.source}
+          weatherProviderLabel={weather.providerLabel}
+          serverDiscordConfigured={serverDiscordConfigured}
           onSaveSettings={handleSaveSettings}
           onTriggerNotification={handleTriggerNotification}
+          onResetDedupLog={handleResetDedupLog}
         />
       );
     }

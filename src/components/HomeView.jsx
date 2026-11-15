@@ -132,7 +132,7 @@ export default function HomeView({
       time: settings.departureTime,
       title: settings.departureLabel || '自宅を出発',
       subText: settings.enableDeparture
-        ? `通知時刻 ${formatShortTime(settings.departureNotifyTime)}（デモ設定）`
+        ? `通知は ${formatShortTime(settings.departureNotifyTime)} に届きます`
         : '出発前通知はオフに設定されています',
       type: 'departure',
       isCustom: false
@@ -141,7 +141,7 @@ export default function HomeView({
       id: dest.id,
       time: dest.time,
       title: dest.title,
-      subText: `通知時刻 ${formatShortTime(dest.notifyTime)}（デモ設定）`,
+      subText: `通知は ${formatShortTime(dest.notifyTime)} に届きます`,
       type: 'custom',
       isCustom: true
     })),
@@ -150,7 +150,7 @@ export default function HomeView({
       time: settings.returnTime,
       title: settings.returnLabel || '会社を出発',
       subText: settings.enableReturn
-        ? `通知時刻 ${formatShortTime(settings.returnNotifyTime)}（デモ設定）`
+        ? `通知は ${formatShortTime(settings.returnNotifyTime)} に届きます`
         : '帰宅前通知はオフに設定されています',
       type: 'return',
       isCustom: false
@@ -189,8 +189,10 @@ export default function HomeView({
       <div className="inline-warn-box">
         <Info size={16} />
         <span>
-          {isDemoWeather ? '天気はデモ値です。' : '天気はOpen-Meteoから取得しています。'}
-          傘の状態はデモ、通知は手動テストです（センサー連携・自動配信は未実装）。
+          {isDemoWeather
+            ? '天気はデモ値です。'
+            : `天気は${weather.providerLabel || 'Open-Meteo'}から取得しています（15分キャッシュ＆気象庁自動バックアップ対応）。`}
+          設定した通知時刻での定刻自動通知および手動テスト通知に対応しています。
         </span>
       </div>
 
@@ -225,7 +227,7 @@ export default function HomeView({
           </div>
           <div className="weather-card-status">
             <span className={`weather-source-label ${isDemoWeather ? 'demo' : 'real'}`}>
-              {isDemoWeather ? 'デモ予報' : 'Open-Meteo'}
+              {isDemoWeather ? 'デモ予報' : weather.providerLabel || 'Open-Meteo'}
             </span>
             <span className="updated-time">
               {weatherLoading ? '取得中...' : `${weather.updatedAt} 更新`}

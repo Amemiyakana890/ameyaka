@@ -43,6 +43,17 @@ function getTypeConfig(type) {
   }
 }
 
+// 履歴の発生元ラベルを返す関数
+function getSourceBadge(recordSource) {
+  if (recordSource === 'scheduled') {
+    return { label: '定刻自動', className: 'scheduled' };
+  }
+  if (recordSource === 'sample') {
+    return { label: '見本', className: 'sample' };
+  }
+  return { label: '手動テスト', className: 'manual' };
+}
+
 export default function HistoryView({ historyItems, onResetHistory }) {
   const [selectedFilter, setSelectedFilter] = useState('all');
   const [previewEmpty, setPreviewEmpty] = useState(false);
@@ -63,14 +74,14 @@ export default function HistoryView({ historyItems, onResetHistory }) {
           <span className="count-circle-badge">{filteredItems.length}件</span>
         </div>
         <p className="page-subtitle">
-          この端末に保存されたサンプルと手動テストの履歴です。
+          雨の日にお届けした定刻自動通知および手動テストの履歴を確認できます。
         </p>
       </header>
 
       <div className="inline-warn-box">
         <Info size={16} />
         <span>
-          「見本」は初期サンプル、「手動テスト」はボタン操作で追加した記録です。定刻に自動配信された通知の履歴ではありません。
+          「定刻自動」は設定時刻に自動発火した通知、「手動テスト」はボタン操作で発火した通知、「見本」は初期サンプルです。
         </span>
       </div>
 
@@ -125,7 +136,7 @@ export default function HistoryView({ historyItems, onResetHistory }) {
           </div>
           <strong className="empty-title">通知履歴はまだありません</strong>
           <p className="empty-desc">
-            通知テストを手動で実行すると、この端末に履歴が追加されます。
+            雨が予想される日の設定通知時刻になるか、通知テストを実行すると、こちらに履歴が記録されます。
           </p>
           {previewEmpty && (
             <button
@@ -142,6 +153,7 @@ export default function HistoryView({ historyItems, onResetHistory }) {
         <section className="history-list-card">
           {filteredItems.map((item) => {
             const cfg = getTypeConfig(item.type);
+            const sourceBadge = getSourceBadge(item.recordSource);
             const IconComponent = cfg.icon;
             return (
               <article key={item.id} className="history-item-row">
@@ -154,8 +166,8 @@ export default function HistoryView({ historyItems, onResetHistory }) {
                       <span className={`history-tag-chip ${cfg.tagClass}`}>
                         {cfg.label}
                       </span>
-                      <span className={`history-source-chip ${item.recordSource === 'sample' ? 'sample' : 'manual'}`}>
-                        {item.recordSource === 'sample' ? '見本' : '手動テスト'}
+                      <span className={`history-source-chip ${sourceBadge.className}`}>
+                        {sourceBadge.label}
                       </span>
                     </div>
                     <time className="history-time-text">{item.timeLabel}</time>
@@ -175,8 +187,8 @@ export default function HistoryView({ historyItems, onResetHistory }) {
           <ShieldCheck size={18} />
         </div>
         <div className="footer-note-texts">
-          <strong>自動通知は未実装です</strong>
-          <span>現在はテスト操作で履歴を追加できます。</span>
+          <strong>晴れの日はお知らせしません</strong>
+          <span>降水確率が設定しきい値未満の日は、定刻の自動通知を控えます。</span>
         </div>
       </footer>
     </div>

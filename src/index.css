@@ -1679,6 +1679,11 @@ select {
   color: #A95616;
 }
 
+.history-source-chip.scheduled {
+  background-color: var(--status-green-soft);
+  color: var(--status-green);
+}
+
 .history-tag-chip {
   padding: 3px 10px;
   border-radius: 999px;

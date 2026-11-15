@@ -95,7 +95,26 @@ export async function fetchRealWeather(regionId = 'shibuya', settings = {}) {
     `&hourly=precipitation_probability,weather_code` +
     `&timezone=Asia%2FTokyo&forecast_days=1`;
 
-  const response = await fetch(url);
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+  let response;
+  try {
+    response = await fetch(url, { signal: controller.signal });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error(
+        '天気APIの応答が12秒以内にありませんでした。ネット接続またはAPIの状態を確認して再試行してください。'
+      );
+    }
+    throw new Error(
+      `天気APIに接続できませんでした。インターネット接続を確認してください。${
+        error instanceof Error ? ` (${error.message})` : ''
+      }`
+    );
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+
   if (!response.ok) {
     throw new Error(`天気データの取得に失敗しました（ステータス: ${response.status}）`);
   }

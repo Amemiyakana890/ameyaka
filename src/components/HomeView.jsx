@@ -11,7 +11,9 @@ import {
   Plus,
   Trash2,
   Navigation,
-  Info
+  Bell,
+  Clock,
+  CheckCircle2
 } from 'lucide-react';
 
 // 天気イラストSVG（雨予報・晴れ予報をFigmaデザインに合わせて描画）
@@ -70,6 +72,56 @@ function calcThirtyMinBefore(timeStr = '14:00') {
   return `${outH}:${outM}`;
 }
 
+// 時刻文字列（"08:30"）を分（0〜1439）に変換するヘルパー
+function timeToMinutes(timeStr) {
+  if (!timeStr) return 0;
+  const parts = timeStr.split(':');
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return 0;
+  return h * 60 + m;
+}
+
+// 傘の要否×現在の傘の場所を組み合わせたクロス判定アドバイスを返す
+function getUmbrellaCrossAdvice(isUmbrellaNeeded, umbrellaStatus) {
+  const loc = umbrellaStatus?.location || 'home';
+  if (isUmbrellaNeeded) {
+    if (loc === 'home') {
+      return {
+        tone: 'good',
+        text: '🏠 傘は玄関に待機中（出発時にそのまま持ち出せます）'
+      };
+    }
+    if (loc === 'office') {
+      return {
+        tone: 'warn',
+        text: '🏢 注意：傘が会社にあります（自宅出発時は予備の傘を）'
+      };
+    }
+    return {
+      tone: 'active',
+      text: '✅ 現在傘を持ち出し中です（今日の雨対策はバッチリ！）'
+    };
+  }
+
+  if (loc === 'home') {
+    return {
+      tone: 'neutral',
+      text: '🏠 傘は玄関で待機中（今日はお留守番で大丈夫です）'
+    };
+  }
+  if (loc === 'office') {
+    return {
+      tone: 'neutral',
+      text: '🏢 傘は会社に保管中（今日は雨が降らない見込みです）'
+    };
+  }
+  return {
+    tone: 'warn',
+    text: '🚶 現在傘を持ち出し中（晴れの日の置き忘れにご注意ください）'
+  };
+}
+
 // 目的地クイック追加用プリセット
 const QUICK_DESTINATIONS = [
   { title: '大学・キャンパスへ移動', time: '13:00', notifyTime: '12:30' },
@@ -86,7 +138,8 @@ export default function HomeView({
   onAddDestination,
   onRemoveDestination,
   umbrellaStatus,
-  onNavigate
+  onNavigate,
+  onTriggerScheduleNotification
 }) {
   const [today, setToday] = useState(() => new Date());
 
@@ -122,6 +175,8 @@ export default function HomeView({
   const isDemoWeather = weather.source === 'demo_rainy' || weather.source === 'demo_sunny';
   const eyebrowText = isUmbrellaNeeded ? '持っていこう' : '置いていこう';
   const mainJudgmentTitle = isUmbrellaNeeded ? '今日は傘が必要です' : '今日は傘は不要です';
+  const crossAdvice = getUmbrellaCrossAdvice(isUmbrellaNeeded, umbrellaStatus);
+  const hourlySlots = weather.hourlySlots || [];
 
   const customDestinations = settings.customDestinations || [];
 
@@ -130,32 +185,44 @@ export default function HomeView({
     {
       id: 'base-departure',
       time: settings.departureTime,
+      notifyTime: settings.departureNotifyTime,
       title: settings.departureLabel || '自宅を出発',
       subText: settings.enableDeparture
         ? `通知は ${formatShortTime(settings.departureNotifyTime)} に届きます`
         : '出発前通知はオフに設定されています',
       type: 'departure',
-      isCustom: false
+      isCustom: false,
+      rawDest: null
     },
     ...customDestinations.map((dest) => ({
       id: dest.id,
       time: dest.time,
+      notifyTime: dest.notifyTime,
       title: dest.title,
       subText: `通知は ${formatShortTime(dest.notifyTime)} に届きます`,
       type: 'custom',
-      isCustom: true
+      isCustom: true,
+      rawDest: dest
     })),
     {
       id: 'base-return',
       time: settings.returnTime,
+      notifyTime: settings.returnNotifyTime,
       title: settings.returnLabel || '会社を出発',
       subText: settings.enableReturn
         ? `通知は ${formatShortTime(settings.returnNotifyTime)} に届きます`
         : '帰宅前通知はオフに設定されています',
       type: 'return',
-      isCustom: false
+      isCustom: false,
+      rawDest: null
     }
   ].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+
+  // 現在時刻から「次の予定（NEXT）」を特定する
+  const currentMinutes = today.getHours() * 60 + today.getMinutes();
+  const nextEntry =
+    scheduleEntries.find((entry) => timeToMinutes(entry.time) >= currentMinutes) ||
+    scheduleEntries[0];
 
   const handleAddSubmit = (e) => {
     e.preventDefault();
@@ -178,23 +245,21 @@ export default function HomeView({
 
   return (
     <div className="view-container home-view">
-      {/* ヘッダー部分（ログイン不要設計のため右上のSアイコンは非表示） */}
+      {/* ヘッダー部分（ログイン不要設計＋スマートな稼働ステータスバッジ） */}
       <header className="home-header">
         <div>
           <p className="date-label">{dateLabel}</p>
           <h1 className="greeting-title">{greeting}</h1>
         </div>
+        <div className="home-status-pill" title="設定した通知時刻での定刻自動通知および手動テスト通知が稼働中です">
+          <CheckCircle2 size={14} className="status-pill-icon" />
+          <span>
+            {isDemoWeather
+              ? 'デモ天気モード'
+              : `${weather.providerLabel || 'Open-Meteo'}連携中`}
+          </span>
+        </div>
       </header>
-
-      <div className="inline-warn-box">
-        <Info size={16} />
-        <span>
-          {isDemoWeather
-            ? '天気はデモ値です。'
-            : `天気は${weather.providerLabel || 'Open-Meteo'}から取得しています（15分キャッシュ＆気象庁自動バックアップ対応）。`}
-          設定した通知時刻での定刻自動通知および手動テスト通知に対応しています。
-        </span>
-      </div>
 
       {/* 通知がすべてオフのときの警告表示（仕様書 4.5 対応） */}
       {allNotificationsOff && (
@@ -232,6 +297,16 @@ export default function HomeView({
             <span className="updated-time">
               {weatherLoading ? '取得中...' : `${weather.updatedAt} 更新`}
             </span>
+            {!isDemoWeather && (
+              <button
+                type="button"
+                className="weather-mini-refresh-btn"
+                onClick={onRetryWeather}
+                title="最新の天気を再取得"
+              >
+                <RefreshCw size={12} className={weatherLoading ? 'spin-anim' : ''} />
+              </button>
+            )}
           </div>
         </div>
 
@@ -249,7 +324,7 @@ export default function HomeView({
 
         <div className="weather-card-bottom">
           <div className="rain-prob-header">
-            <span className="rain-prob-label">降水確率</span>
+            <span className="rain-prob-label">予定時間帯の最大降水確率</span>
             <span className="rain-prob-value">{weather.precipitationProbability}%</span>
           </div>
           <div className="rain-progress-track">
@@ -259,20 +334,64 @@ export default function HomeView({
             />
           </div>
           <p className="rain-start-caption">{weather.rainStartText}</p>
+
+          {/* 時間帯別・雨の推移ミニチャート（6時〜21時） */}
+          {hourlySlots.length > 0 && (
+            <div className="hourly-mini-chart">
+              <div className="hourly-chart-header">
+                <span>時間帯別の降水確率推移</span>
+                <span className="hourly-chart-legend">
+                  <i className="legend-dot" /> 外出〜帰宅の予定枠
+                </span>
+              </div>
+              <div className="hourly-slots-grid">
+                {hourlySlots.map((slot) => (
+                  <div
+                    key={slot.hour}
+                    className={`hourly-slot-col ${slot.isTargetWindow ? 'in-window' : ''} ${
+                      slot.isRainy ? 'is-rainy' : ''
+                    }`}
+                  >
+                    <span className="hourly-slot-prob">{slot.prob}%</span>
+                    <div className="hourly-bar-track">
+                      <div
+                        className="hourly-bar-fill"
+                        style={{ height: `${Math.max(12, slot.prob)}%` }}
+                      />
+                    </div>
+                    <span className="hourly-slot-time">{slot.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      {/* 傘の判定カード（＞ボタンを削除し、純粋な判定表示カードとして整理） */}
+      {/* 傘の判定カード（現在の傘の場所とクロス判定するスマートアドバイス付き） */}
       <section className="judgment-card judgment-card-static">
         <div className={`judgment-icon-box ${!isUmbrellaNeeded ? 'judgment-icon-sunny' : ''}`}>
           <Umbrella size={24} />
         </div>
         <div className="judgment-content">
-          <span className={`judgment-eyebrow ${!isUmbrellaNeeded ? 'eyebrow-sunny' : ''}`}>
-            {eyebrowText}
-          </span>
+          <div className="judgment-top-line">
+            <span className={`judgment-eyebrow ${!isUmbrellaNeeded ? 'eyebrow-sunny' : ''}`}>
+              {eyebrowText}
+            </span>
+            <span className="threshold-mini-tag">しきい値 {settings.rainThreshold}%</span>
+          </div>
           <strong className="judgment-title">{mainJudgmentTitle}</strong>
           <span className="judgment-reason">{weather.judgmentReason}</span>
+
+          <button
+            type="button"
+            className={`judgment-umbrella-cross-pill tone-${crossAdvice.tone}`}
+            onClick={() => onNavigate('umbrella')}
+            title="タップして傘の状態画面を開く"
+          >
+            <span>{crossAdvice.text}</span>
+            <ChevronRight size={14} />
+          </button>
         </div>
       </section>
 
@@ -295,6 +414,7 @@ export default function HomeView({
         <div className="schedule-card">
           {scheduleEntries.map((entry, idx) => {
             const isLast = idx === scheduleEntries.length - 1;
+            const isNext = nextEntry && nextEntry.id === entry.id;
             const dotClass =
               entry.type === 'departure'
                 ? 'timeline-dot-teal'
@@ -309,7 +429,10 @@ export default function HomeView({
                 : 'icon-box-purple';
 
             return (
-              <div key={entry.id} className="schedule-row">
+              <div
+                key={entry.id}
+                className={`schedule-row ${isNext ? 'schedule-row-next' : ''}`}
+              >
                 <div className="timeline-col">
                   <span className={`timeline-dot ${dotClass}`} />
                   {!isLast && <span className="timeline-line" />}
@@ -321,19 +444,35 @@ export default function HomeView({
                   {entry.type === 'custom' && <Navigation size={18} />}
                 </div>
                 <div className="schedule-info">
-                  <strong className="schedule-item-title">{entry.title}</strong>
+                  <div className="schedule-title-row">
+                    <strong className="schedule-item-title">{entry.title}</strong>
+                    {isNext && <span className="next-schedule-badge">NEXT</span>}
+                  </div>
                   <span className="schedule-item-sub">{entry.subText}</span>
                 </div>
-                {entry.isCustom && (
-                  <button
-                    type="button"
-                    className="remove-dest-btn"
-                    onClick={() => onRemoveDestination(entry.id)}
-                    title="この予定を削除"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                )}
+                <div className="schedule-row-actions">
+                  {onTriggerScheduleNotification && (
+                    <button
+                      type="button"
+                      className="schedule-test-fire-btn"
+                      onClick={() => onTriggerScheduleNotification(entry)}
+                      title="この予定の通知を今すぐテスト表示します"
+                    >
+                      <Bell size={12} />
+                      <span>試す</span>
+                    </button>
+                  )}
+                  {entry.isCustom && (
+                    <button
+                      type="button"
+                      className="remove-dest-btn"
+                      onClick={() => onRemoveDestination(entry.id)}
+                      title="この予定を削除"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  )}
+                </div>
               </div>
             );
           })}

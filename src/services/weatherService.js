@@ -199,6 +199,19 @@ function evaluateWeatherWithSettings(rawWeather, region, settings = {}) {
     }
   }
 
+  // 3時間ごとの降水確率ミニチャート用データ（6時〜21時）
+  const slotHours = [6, 9, 12, 15, 18, 21];
+  const hourlySlots = slotHours.map((h) => {
+    const prob = probs[h] ?? 0;
+    return {
+      hour: h,
+      label: `${h}時`,
+      prob,
+      isTargetWindow: h >= startH && h <= endH,
+      isRainy: prob >= threshold
+    };
+  });
+
   const needsUmbrella = maxProb >= threshold;
 
   // 天気概要テキストの生成
@@ -250,6 +263,7 @@ function evaluateWeatherWithSettings(rawWeather, region, settings = {}) {
     shortSummary,
     updatedAt: rawWeather.updatedAt,
     precipitationProbability: maxProb,
+    hourlySlots,
     rainStartText,
     needsUmbrella,
     judgmentLabel: needsUmbrella ? '持っていこう' : '置いていこう',
@@ -266,10 +280,21 @@ function evaluateWeatherWithSettings(rawWeather, region, settings = {}) {
 /**
  * 発表会・デモ用の「雨予報データ」（Figmaデザインの70%・15時ごろ降り始めを忠実再現）
  */
-export function getRainyDemoWeather(regionId = 'shibuya', threshold = 40) {
+export function getRainyDemoWeather(regionId = 'shibuya', threshold = 40, settings = {}) {
   const region = getRegionById(regionId);
   const rainProb = 70;
   const needsUmbrella = rainProb >= threshold;
+  const outHour = parseHour(settings.departureTime, 8);
+  const returnHour = parseHour(settings.returnTime, 18);
+
+  const demoProbs = { 6: 10, 9: 20, 12: 30, 15: 70, 18: 70, 21: 50 };
+  const hourlySlots = [6, 9, 12, 15, 18, 21].map((h) => ({
+    hour: h,
+    label: `${h}時`,
+    prob: demoProbs[h],
+    isTargetWindow: h >= outHour && h <= returnHour,
+    isRainy: demoProbs[h] >= threshold
+  }));
 
   return {
     regionId: region.id,
@@ -279,6 +304,7 @@ export function getRainyDemoWeather(regionId = 'shibuya', threshold = 40) {
     shortSummary: '雨',
     updatedAt: '7:00',
     precipitationProbability: rainProb,
+    hourlySlots,
     rainStartText: '15時ごろから降り始める予報です',
     needsUmbrella,
     judgmentLabel: needsUmbrella ? '持っていこう' : '置いていこう',
@@ -297,10 +323,21 @@ export function getRainyDemoWeather(regionId = 'shibuya', threshold = 40) {
 /**
  * 発表会・デモ用の「晴れ予報データ」（傘不要日の動作確認用）
  */
-export function getSunnyDemoWeather(regionId = 'shibuya', threshold = 40) {
+export function getSunnyDemoWeather(regionId = 'shibuya', threshold = 40, settings = {}) {
   const region = getRegionById(regionId);
   const rainProb = 10;
   const needsUmbrella = rainProb >= threshold;
+  const outHour = parseHour(settings.departureTime, 8);
+  const returnHour = parseHour(settings.returnTime, 18);
+
+  const demoProbs = { 6: 0, 9: 10, 12: 10, 15: 10, 18: 0, 21: 0 };
+  const hourlySlots = [6, 9, 12, 15, 18, 21].map((h) => ({
+    hour: h,
+    label: `${h}時`,
+    prob: demoProbs[h],
+    isTargetWindow: h >= outHour && h <= returnHour,
+    isRainy: demoProbs[h] >= threshold
+  }));
 
   return {
     regionId: region.id,
@@ -310,6 +347,7 @@ export function getSunnyDemoWeather(regionId = 'shibuya', threshold = 40) {
     shortSummary: '晴れ',
     updatedAt: '7:00',
     precipitationProbability: rainProb,
+    hourlySlots,
     rainStartText: '今日は終日雨の心配はありません',
     needsUmbrella,
     judgmentLabel: needsUmbrella ? '持っていこう' : '置いていこう',

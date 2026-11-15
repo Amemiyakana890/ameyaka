@@ -90,11 +90,11 @@ function UmbrellaTagIllustration({ isPresent }) {
           <circle cx="14" cy="11" r="3" fill="#FFFFFF" fillOpacity="0.9" />
         </g>
 
-        {/* 電波マーク */}
+        {/* 電波マーク（パルスアニメーション対応） */}
         {isPresent && (
-          <g stroke="#8AB3BC" strokeWidth="2" strokeLinecap="round">
-            <path d="M168 58C173 62 175 68 173 74" />
-            <path d="M174 52C182 58 184 68 181 78" strokeOpacity="0.6" />
+          <g className="tag-radio-waves" stroke="#2A7282" strokeWidth="2.2" strokeLinecap="round">
+            <path className="wave-inner" d="M168 58C173 62 175 68 173 74" />
+            <path className="wave-outer" d="M174 52C182 58 184 68 181 78" />
           </g>
         )}
       </g>
@@ -166,6 +166,12 @@ export default function UmbrellaStatusView({ umbrellaStatus, onCycleUmbrellaStat
           <BatteryCharging size={18} className="metric-icon" />
           <span className="metric-label">バッテリー</span>
           <strong className="metric-value">{umbrellaStatus.batteryPercent}%</strong>
+          <div className="battery-mini-bar">
+            <div
+              className="battery-mini-fill"
+              style={{ width: `${ umbrellaStatus.batteryPercent }%` }}
+            />
+          </div>
         </div>
         <div className="metric-divider" />
         <div className="metric-col">

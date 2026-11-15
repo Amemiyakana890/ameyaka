@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Briefcase,
   Home,
@@ -12,9 +12,24 @@ import {
   MapPin,
   AlertTriangle,
   Send,
-  RotateCcw
+  RotateCcw,
+  Sparkles
 } from 'lucide-react';
 import { PRESET_REGIONS } from '../data/regions';
+import { calcTenMinutesBefore } from '../services/notificationService';
+
+// 指定した時刻（"08:30"）からN分前の時刻文字列（"08:00"）を返すヘルパー
+function calcMinutesBefore(timeStr = '08:30', minusMinutes = 30) {
+  const parts = (timeStr || '08:30').split(':');
+  const h = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10);
+  if (Number.isNaN(h) || Number.isNaN(m)) return '08:00';
+  let total = h * 60 + m - minusMinutes;
+  if (total < 0) total += 24 * 60;
+  const outH = String(Math.floor(total / 60)).padStart(2, '0');
+  const outM = String(total % 60).padStart(2, '0');
+  return `${outH}:${outM}`;
+}
 
 export default function SettingsView({
   settings,
@@ -30,6 +45,27 @@ export default function SettingsView({
   const [savedToast, setSavedToast] = useState(false);
   const [dedupResetToast, setDedupResetToast] = useState(false);
 
+  // 外部（デモバーの地域変更など）でsettingsが更新されたらdraftも同期
+  useEffect(() => {
+    setDraft({ ...settings });
+  }, [settings]);
+
+  // 未保存の変更があるかどうかを判定
+  const hasUnsavedChanges =
+    draft.regionId !== settings.regionId ||
+    draft.enableDeparture !== settings.enableDeparture ||
+    draft.enableReturn !== settings.enableReturn ||
+    draft.enableEnhanced !== settings.enableEnhanced ||
+    draft.departureTime !== settings.departureTime ||
+    draft.departureNotifyTime !== settings.departureNotifyTime ||
+    draft.returnTime !== settings.returnTime ||
+    draft.returnNotifyTime !== settings.returnNotifyTime ||
+    draft.rainThreshold !== settings.rainThreshold ||
+    draft.optimizeDuplicate !== settings.optimizeDuplicate;
+
+  // 強化通知の自動計算時刻（出発10分前）
+  const enhancedNotifyTime = calcTenMinutesBefore(draft.departureTime, true);
+
   // 有効な通知件数をカウント
   const enabledCount =
     (draft.enableDeparture ? 1 : 0) +
@@ -42,6 +78,20 @@ export default function SettingsView({
 
   const handleChange = (key, value) => {
     setDraft((prev) => ({ ...prev, [key]: value }));
+  };
+
+  // 外出時刻・帰宅時刻を変えた際、通知時刻も自動で30分前に連動するスマートハンドラ
+  const handleMainTimeChange = (timeKey, notifyKey, newValue) => {
+    const autoNotify = calcMinutesBefore(newValue, 30);
+    setDraft((prev) => ({
+      ...prev,
+      [timeKey]: newValue,
+      [notifyKey]: autoNotify
+    }));
+  };
+
+  const handleDiscardChanges = () => {
+    setDraft({ ...settings });
   };
 
   const handleSubmit = (e) => {
@@ -142,7 +192,9 @@ export default function SettingsView({
             </div>
             <div className="timing-info">
               <strong className="timing-title">強化通知</strong>
-              <span className="timing-sub">雨予報で出発10分前に傘が玄関にあるとき</span>
+              <span className="timing-sub">
+                {enhancedNotifyTime}（出発10分前）・雨予報で傘が玄関にあるとき
+              </span>
             </div>
             <button
               type="button"
@@ -207,7 +259,13 @@ export default function SettingsView({
                 <input
                   type="time"
                   value={draft.departureTime}
-                  onChange={(e) => handleChange('departureTime', e.target.value)}
+                  onChange={(e) =>
+                    handleMainTimeChange(
+                      'departureTime',
+                      'departureNotifyTime',
+                      e.target.value
+                    )
+                  }
                   className="time-input-control"
                 />
                 <Clock size={15} className="time-input-icon" />
@@ -215,7 +273,7 @@ export default function SettingsView({
             </div>
             <div className="time-arrow">→</div>
             <div className="time-input-group">
-              <label className="time-field-label">通知時刻</label>
+              <label className="time-field-label">通知時刻（自動-30分・変更可）</label>
               <div className="time-input-wrapper">
                 <input
                   type="time"
@@ -239,7 +297,9 @@ export default function SettingsView({
                 <input
                   type="time"
                   value={draft.returnTime}
-                  onChange={(e) => handleChange('returnTime', e.target.value)}
+                  onChange={(e) =>
+                    handleMainTimeChange('returnTime', 'returnNotifyTime', e.target.value)
+                  }
                   className="time-input-control"
                 />
                 <Clock size={15} className="time-input-icon" />
@@ -247,7 +307,7 @@ export default function SettingsView({
             </div>
             <div className="time-arrow">→</div>
             <div className="time-input-group">
-              <label className="time-field-label">通知時刻</label>
+              <label className="time-field-label">通知時刻（自動-30分・変更可）</label>
               <div className="time-input-wrapper">
                 <input
                   type="time"
@@ -392,10 +452,32 @@ export default function SettingsView({
         </div>
       )}
 
+      {/* 未保存の変更があるときに表示するフローティング保存バー */}
+      {hasUnsavedChanges && (
+        <div className="unsaved-floating-bar">
+          <div className="unsaved-bar-info">
+            <Sparkles size={15} />
+            <span>未保存の変更があります</span>
+          </div>
+          <div className="unsaved-bar-actions">
+            <button
+              type="button"
+              className="unsaved-discard-btn"
+              onClick={handleDiscardChanges}
+            >
+              元に戻す
+            </button>
+            <button type="submit" className="unsaved-save-btn">
+              今すぐ保存
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* 保存ボタン */}
       <button type="submit" className="primary-save-btn">
         <Settings size={17} />
-        <span>この内容で保存</span>
+        <span>{hasUnsavedChanges ? '変更を保存して反映する' : 'この内容で保存'}</span>
       </button>
 
       {/* 保存完了トースト */}

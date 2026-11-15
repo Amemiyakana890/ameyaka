@@ -212,10 +212,19 @@ export default function App() {
   // 天気モード（'demo_rainy' | 'demo_sunny' | 'real_api'）
   const [weatherMode, setWeatherMode] = useState('demo_rainy');
   const [weather, setWeather] = useState(() =>
-    getRainyDemoWeather(settings.regionId, settings.rainThreshold)
+    getRainyDemoWeather(settings.regionId, settings.rainThreshold, settings)
   );
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [weatherError, setWeatherError] = useState(null);
+
+  // スマホ画面プレビュー用のリアルタイム時計表示
+  const [liveTimeLabel, setLiveTimeLabel] = useState(() => getCurrentTimeHHMM(new Date()).replace(/^0/, ''));
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setLiveTimeLabel(getCurrentTimeHHMM(new Date()).replace(/^0/, ''));
+    }, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // 傘の状態（'home' | 'office' | 'unknown'）
   const [umbrellaLocation, setUmbrellaLocation] = useState('home');
@@ -250,11 +259,11 @@ export default function App() {
     async (forceRefresh = false) => {
       setWeatherError(null);
       if (weatherMode === 'demo_rainy') {
-        setWeather(getRainyDemoWeather(settings.regionId, settings.rainThreshold));
+        setWeather(getRainyDemoWeather(settings.regionId, settings.rainThreshold, settings));
         return;
       }
       if (weatherMode === 'demo_sunny') {
-        setWeather(getSunnyDemoWeather(settings.regionId, settings.rainThreshold));
+        setWeather(getSunnyDemoWeather(settings.regionId, settings.rainThreshold, settings));
         return;
       }
 
@@ -450,6 +459,23 @@ export default function App() {
     });
   };
 
+  // ホーム画面「今日の予定」の各行から1クリックで通知をテスト発火するハンドラ
+  const handleTriggerScheduleNotification = (scheduleEntry) => {
+    if (!scheduleEntry) return;
+    if (scheduleEntry.isCustom && scheduleEntry.rawDest) {
+      dispatchNotification({
+        type: 'departure',
+        customDest: scheduleEntry.rawDest,
+        source: 'manual_test'
+      });
+      return;
+    }
+    dispatchNotification({
+      type: scheduleEntry.type === 'return' ? 'return' : 'departure',
+      source: 'manual_test'
+    });
+  };
+
   // 定刻での自動通知スケジューラー（15秒ごとに現在時刻と設定通知時刻を照合）
   useEffect(() => {
     const checkScheduledNotifications = () => {
@@ -554,6 +580,7 @@ export default function App() {
           onRemoveDestination={handleRemoveDestination}
           umbrellaStatus={umbrellaStatus}
           onNavigate={setActiveTab}
+          onTriggerScheduleNotification={handleTriggerScheduleNotification}
         />
       );
     }
@@ -727,7 +754,7 @@ export default function App() {
         <div className="phone-stage-background">
           <div className="phone-device-bezel">
             <div className="phone-notch-bar">
-              <span className="phone-status-time">9:41</span>
+              <span className="phone-status-time">{liveTimeLabel || '9:41'}</span>
               <div className="phone-dynamic-island" />
               <span className="phone-status-Right">5G 100%</span>
             </div>

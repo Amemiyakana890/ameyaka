@@ -359,6 +359,18 @@ select {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  animation: viewEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ==========================================================
@@ -371,25 +383,29 @@ select {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 3px;
   border: none;
   outline: none;
+  border-radius: 14px;
   background: transparent;
   color: var(--text-muted);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  padding: 8px 2px;
+  padding: 6px 2px;
+  margin: 0 2px;
   white-space: nowrap;
-  transition: color 0.15s ease;
+  transition: all 0.18s ease;
 }
 
 .mobile-tab-btn:hover {
   color: var(--brand-teal);
+  background-color: rgba(42, 114, 130, 0.05);
 }
 
 .mobile-tab-btn.active {
-  color: var(--brand-teal);
+  color: var(--brand-teal-dark);
+  background-color: var(--brand-teal-soft);
   font-weight: 800;
 }
 
@@ -401,7 +417,29 @@ select {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
   margin-bottom: 2px;
+}
+
+.home-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(42, 114, 130, 0.18);
+  color: var(--brand-teal-dark);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(21, 41, 48, 0.04);
+}
+
+.status-pill-icon {
+  color: var(--status-green);
+  flex-shrink: 0;
 }
 
 .date-label {
@@ -2665,6 +2703,336 @@ select {
   justify-content: space-around;
   flex-shrink: 0;
   padding: 0 6px 4px;
+}
+
+/* ==========================================================
+   UI/UX 拡張コンポーネント（時間帯別ミニチャート・傘クロス判定・NEXT予定・未保存バー・パルス）
+   ========================================================== */
+
+.weather-mini-refresh-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.weather-mini-refresh-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.spin-anim {
+  animation: spin 0.7s linear infinite;
+}
+
+/* 天気カード内・時間帯別降水確率ミニチャート */
+.hourly-mini-chart {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.hourly-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  margin-bottom: 10px;
+}
+
+.hourly-chart-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+.hourly-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.hourly-slot-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.06);
+  transition: background-color 0.2s ease;
+}
+
+.hourly-slot-col.in-window {
+  background-color: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.hourly-slot-prob {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.hourly-bar-track {
+  width: 10px;
+  height: 36px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.hourly-bar-fill {
+  width: 100%;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.68);
+  transition: height 0.35s ease;
+}
+
+.hourly-slot-col.is-rainy .hourly-bar-fill {
+  background-color: #FFE082;
+}
+
+.hourly-slot-col.in-window .hourly-bar-fill {
+  background-color: #FFFFFF;
+}
+
+.hourly-slot-col.in-window.is-rainy .hourly-bar-fill {
+  background-color: #FFD54F;
+}
+
+.hourly-slot-time {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* 傘判定カードのクロスアドバイス・しきい値タグ */
+.judgment-top-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.threshold-mini-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background-color: #F2F6F7;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.judgment-umbrella-cross-pill {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(42, 114, 130, 0.16);
+  background-color: #F4F9FA;
+  color: var(--brand-teal-dark);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.judgment-umbrella-cross-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand-teal);
+}
+
+.judgment-umbrella-cross-pill.tone-warn {
+  background-color: #FFF6E9;
+  border-color: #F5D4A9;
+  color: #965315;
+}
+
+.judgment-umbrella-cross-pill.tone-active {
+  background-color: var(--status-green-soft);
+  border-color: rgba(40, 150, 100, 0.25);
+  color: var(--status-green);
+}
+
+.judgment-umbrella-cross-pill.tone-neutral {
+  background-color: #F5F7F8;
+  border-color: rgba(21, 41, 48, 0.08);
+  color: var(--text-secondary);
+}
+
+/* 今日の予定：NEXTバッジ＆1クリック通知テストボタン */
+.schedule-row-next {
+  background: linear-gradient(90deg, rgba(42, 114, 130, 0.06) 0%, transparent 100%);
+  border-radius: 12px;
+}
+
+.schedule-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.next-schedule-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  background-color: var(--brand-teal);
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.schedule-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.schedule-test-fire-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(42, 114, 130, 0.22);
+  background-color: #F4F9FA;
+  color: var(--brand-teal-dark);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.schedule-test-fire-btn:hover {
+  background-color: var(--brand-teal);
+  border-color: var(--brand-teal);
+  color: #FFFFFF;
+}
+
+/* 設定画面：未保存変更のフローティング保存バー */
+.unsaved-floating-bar {
+  position: sticky;
+  bottom: 14px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(21, 41, 48, 0.94);
+  backdrop-filter: blur(10px);
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px rgba(15, 32, 39, 0.28);
+  animation: viewEnter 0.2s ease;
+}
+
+.unsaved-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.unsaved-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.unsaved-discard-btn {
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.unsaved-save-btn {
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: none;
+  background-color: #3693A8;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.unsaved-save-btn:hover {
+  background-color: #2B7E91;
+}
+
+/* 傘の状態画面：電波パルスアニメーション＆バッテリーミニバー */
+.tag-radio-waves .wave-inner {
+  animation: wavePulse 1.8s ease-in-out infinite;
+}
+
+.tag-radio-waves .wave-outer {
+  animation: wavePulse 1.8s ease-in-out 0.35s infinite;
+}
+
+@keyframes wavePulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.battery-mini-bar {
+  width: 54px;
+  height: 5px;
+  border-radius: 999px;
+  background-color: #DCE5E7;
+  overflow: hidden;
+  margin-top: 2px;
+}
+
+.battery-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--status-green);
+  transition: width 0.3s ease;
 }
 
 /* ==========================================================

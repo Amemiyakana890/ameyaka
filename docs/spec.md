@@ -1,6 +1,6 @@
 # 仕様書：ameyaka（傘の持ち忘れ・置き忘れ防止アプリ）
 
-> **クイック移動**： [🏠 GitHubトップ (README)](../README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/Rainy-Reminder/) ｜ [📗 技術構成表](./technology.md) ｜ [📙 プロジェクト憲法](../ANTIGRAVITY.md) ｜ [🛡️ プライバシー・規約](./privacy-terms.md)
+> **クイック移動**： [🏠 GitHubトップ (README)](../README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/ameyaka/) ｜ [📗 技術構成表](./technology.md) ｜ [📙 プロジェクト憲法](../ANTIGRAVITY.md) ｜ [🛡️ プライバシー・規約](./privacy-terms.md)
 
 最終更新：2026-11-15 ／ デザイン・実装：PCワイド表示＆スマホ画面プレビュー（390×844px）完全対応
 

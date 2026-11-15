@@ -1,6 +1,6 @@
 # ANTIGRAVITY.md — プロジェクト憲法（ameyaka：傘の持ち忘れ防止アプリ）
 
-> **クイック移動**： [🏠 GitHubトップ (README)](./README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/Rainy-Reminder/) ｜ [📘 仕様書](./docs/spec.md) ｜ [📗 技術構成表](./docs/technology.md) ｜ [🛡️ プライバシー・規約](./docs/privacy-terms.md)
+> **クイック移動**： [🏠 GitHubトップ (README)](./README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/ameyaka/) ｜ [📘 仕様書](./docs/spec.md) ｜ [📗 技術構成表](./docs/technology.md) ｜ [🛡️ プライバシー・規約](./docs/privacy-terms.md)
 
 最終更新：2026-11-15
 

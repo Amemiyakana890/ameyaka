@@ -1,7 +1,7 @@
 # ☂️ ameyaka — 傘を、忘れない。（傘の持ち忘れ・置き忘れ防止アプリ）
 
 > **クイック移動（審査・運営の皆さまへ）**
-> - 🚀 **[Webアプリを今すぐ開く（GitHub Pages デモサイト）](https://amemiyakana890.github.io/Rainy-Reminder/)**
+> - 🚀 **[Webアプリを今すぐ開く（GitHub Pages デモサイト）](https://amemiyakana890.github.io/ameyaka/)**
 > - 📘 **[仕様書（docs/spec.md）](./docs/spec.md)**
 > - 📗 **[技術構成表（docs/technology.md）](./docs/technology.md)**
 > - 📙 **[プロジェクト憲法（ANTIGRAVITY.md）](./ANTIGRAVITY.md)**
@@ -15,7 +15,7 @@
 
 | リンク先 | 内容・確認できること |
 |---|---|
-| 🌐 **[公開Webアプリ（GitHub Pages）](https://amemiyakana890.github.io/Rainy-Reminder/)** | **アプリ本体（PCワイド表示 ＆ スマホ画面プレビュー 390×844px 対応）**<br>画面上部の「デモ操作バー」から、雨予報デモ(70%)／晴れデモ(10%)／実天気API、通知テスト発火、マイ傘1本のデモ登録を1クリックで実演できます |
+| 🌐 **[公開Webアプリ（GitHub Pages）](https://amemiyakana890.github.io/ameyaka/)** | **アプリ本体（PCワイド表示 ＆ スマホ画面プレビュー 390×844px 対応）**<br>画面上部の「デモ操作バー」から、雨予報デモ(70%)／晴れデモ(10%)／実天気API、通知テスト発火、マイ傘1本のデモ登録を1クリックで実演できます |
 | 📘 **[仕様書（docs/spec.md）](./docs/spec.md)** | 目的、全4画面のUI/UX仕様、通知4種の出し分け条件、スマートタグ＆傘立てセンサー併用の仕組み |
 | 📗 **[技術構成表（docs/technology.md）](./docs/technology.md)** | 使用技術一覧（React + Vite、Open-Meteo ＋ 気象庁自動フォールバック ＋ 15分キャッシュ等）、開発コマンド |
 | 📙 **[プロジェクト憲法（ANTIGRAVITY.md）](./ANTIGRAVITY.md)** | 開発コンセプト、完全無料（ゼロコスト）方針、ステップ1〜3の実装記録 |
@@ -79,7 +79,7 @@ npm run dev
 1. GitHubリポジトリ上部の **「Settings（設定）」** タブを開きます。
 2. 一番下の「Danger Zone」からリポジトリを **「Public」** に変更します（※Privateの間はビルド検査のみ自動実行され、404エラーが出ないよう自動でデプロイを待機します）。
 3. 左メニューの **「Pages」** をクリックし、**「Build and deployment」** の **「Source」** を **`GitHub Actions`** に変更します。
-4. 上部の **「Actions」** タブからワークフローを再実行（または1回プッシュ）すると、約1分で **`https://amemiyakana890.github.io/Rainy-Reminder/`** にWebアプリが公開されます。
+4. 上部の **「Actions」** タブからワークフローを再実行（または1回プッシュ）すると、約1分で **`https://amemiyakana890.github.io/ameyaka/`** にWebアプリが公開されます。
 
 ---
 

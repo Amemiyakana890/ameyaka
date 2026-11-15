@@ -1,6 +1,6 @@
 # プライバシーポリシー・利用規約・著作権保護表記
 
-> **クイック移動**： [🏠 GitHubトップ (README)](../README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/Rainy-Reminder/) ｜ [📘 仕様書](./spec.md) ｜ [📗 技術構成表](./technology.md) ｜ [📙 プロジェクト憲法](../ANTIGRAVITY.md)
+> **クイック移動**： [🏠 GitHubトップ (README)](../README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/ameyaka/) ｜ [📘 仕様書](./spec.md) ｜ [📗 技術構成表](./technology.md) ｜ [📙 プロジェクト憲法](../ANTIGRAVITY.md)
 
 最終更新：2026-11-15
 

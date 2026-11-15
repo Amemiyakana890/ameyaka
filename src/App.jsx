@@ -103,23 +103,23 @@ const INITIAL_HISTORY = [
   }
 ];
 
-// ログイン不要・1本限定のマイ傘＆スマートタグ初期設定（初期状態は「未登録（isRegistered: false）」として矛盾を防ぐ）
+// ログイン不要・1本限定のマイ傘＆市販スマートタグ初期設定（初期状態は「未登録（isRegistered: false）」として矛盾を防ぐ）
 const UMBRELLA_PROFILE_STORAGE_KEY = 'ameyaka_umbrella_profile_v2';
 const DEFAULT_UMBRELLA_PROFILE = {
   isRegistered: false,
   name: 'いつもの傘',
   tagType: 'airtag_sensor',
-  tagLabel: 'Apple AirTag ＋ 傘立てセンサー',
-  shortTagLabel: 'AirTag 併用',
-  pairingId: 'umbrella_stand_01',
+  tagLabel: 'Apple AirTag（市販スマートタグ）',
+  shortTagLabel: 'AirTag 連携',
+  pairingId: 'smart_tag_01',
   colorId: 'teal',
   updatedAt: '未登録'
 };
 
-// 傘のデモ状態プリセット（仕様書 7.1 に準拠）
+// 傘のデモ状態プリセット（プレゼンスライド3「市販スマートタグ連携」に準拠）
 const UMBRELLA_STATES = {
   home: {
-    device_id: 'umbrella_stand_01',
+    device_id: 'smart_tag_01',
     umbrellaPresent: true,
     batteryPercent: 82,
     connection: 'good',
@@ -128,11 +128,11 @@ const UMBRELLA_STATES = {
     locationLabel: '自宅',
     badgeText: 'デモ状態',
     statusText: '傘は玄関にあります',
-    detectionChip: '傘立てで検知（デモ）',
+    detectionChip: 'スマートタグで検知（デモ）',
     lastChecked: 'たった今'
   },
   office: {
-    device_id: 'umbrella_stand_office',
+    device_id: 'smart_tag_01',
     umbrellaPresent: true,
     batteryPercent: 79,
     connection: 'good',
@@ -141,11 +141,11 @@ const UMBRELLA_STATES = {
     locationLabel: '会社',
     badgeText: 'デモ状態',
     statusText: '傘は会社にあります',
-    detectionChip: 'オフィス傘立てで検知（デモ）',
+    detectionChip: 'オフィスでタグ検知（デモ）',
     lastChecked: 'たった今'
   },
   unknown: {
-    device_id: 'umbrella_stand_01',
+    device_id: 'smart_tag_01',
     umbrellaPresent: false,
     batteryPercent: 80,
     connection: 'good',
@@ -668,7 +668,7 @@ export default function App() {
     }
   }, [activeTab]);
 
-  // 1タップ自動実演ツアーの開始処理（全体55秒：冒頭3秒の編集カット余白＋本編52秒）
+  // 1タップ自動実演ツアーの開始処理（全体55秒：スライド4の「見どころ1〜4」に完全シンクロ）
   const startAutoDemoTour = () => {
     if (isAutoTourRunning) {
       stopAutoDemoTour();
@@ -681,9 +681,9 @@ export default function App() {
         isRegistered: true,
         name: umbrellaProfile?.name || 'いつもの傘',
         tagType: 'airtag_sensor',
-        tagLabel: 'Apple AirTag ＋ 傘立てセンサー',
-        shortTagLabel: 'AirTag 併用',
-        pairingId: 'umbrella_stand_01',
+        tagLabel: 'Apple AirTag（市販スマートタグ）',
+        shortTagLabel: 'AirTag 連携',
+        pairingId: 'smart_tag_01',
         colorId: umbrellaProfile?.colorId || 'teal',
         updatedAt: 'デモ登録中'
       });
@@ -701,7 +701,7 @@ export default function App() {
     setActiveTab('home');
     setIsAutoTourRunning(true);
     setAutoTourElapsedSec(0);
-    setAutoTourStepLabel('① [00-09s] ホーム画面（冒頭余白＋雨予報70%）');
+    setAutoTourStepLabel('見どころ1 [00-11s] ホームで雨予報を確認');
     window.setTimeout(() => scrollDemoScreenTo(0), 60);
 
     // 1秒ごとの経過秒数カウンター
@@ -717,17 +717,17 @@ export default function App() {
       autoTourTimersRef.current.push(id);
     };
 
-    // 05.5秒（冒頭でカーソル移動・最小化操作を終えてから動くよう延長）：ホーム画面を下へスクロール
+    // 【見どころ1】05.5秒（冒頭余白のあと）：ホーム画面を下へスクロールして時間帯別降水確率＆今日の予定を表示
     scheduleStep(5500, () => {
-      setAutoTourStepLabel('① [05-09s] 時間帯別降水確率＆今日の予定を確認');
+      setAutoTourStepLabel('見どころ1 [05-11s] 時間帯別降水確率＆今日の予定');
       scrollDemoScreenTo(250);
     });
 
-    // 08.8秒：ホーム画面トップへ戻り、朝の「出発前通知（08:00想定）」を発火
-    scheduleStep(8800, () => {
+    // 【見どころ2】11.5秒：ホーム画面トップへ戻り、朝の「出発前通知（08:00想定）」を発火
+    scheduleStep(11500, () => {
       scrollDemoScreenTo(0);
       clearTodaySentLog();
-      setAutoTourStepLabel('② [09-15s] 朝の「出発前通知（08:00）」を発火');
+      setAutoTourStepLabel('見どころ2 [11-17s] 朝の出発前通知（08:00）');
       dispatchNotification({
         type: 'departure',
         forceLocation: 'home',
@@ -735,15 +735,15 @@ export default function App() {
       });
     });
 
-    // 14.0秒：1つ目の通知バナーを一旦閉じる
-    scheduleStep(14000, () => {
+    // 17.0秒：1つ目の通知バナーを一旦閉じる
+    scheduleStep(17000, () => {
       setActiveToast(null);
     });
 
-    // 14.8秒：出発10分前の「強化通知（08:20想定・傘がまだ玄関にある時）」を発火
-    scheduleStep(14800, () => {
+    // 【見どころ2】17.8秒：傘がまだ玄関に残っているため、出発10分前の「強化通知（08:20想定）」を発火
+    scheduleStep(17800, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('③ [15-22s] 出発10分前の「強化通知（玄関に傘あり）」');
+      setAutoTourStepLabel('見どころ2 [18-25s] 傘が玄関なら出発10分前に強化通知');
       dispatchNotification({
         type: 'enhanced',
         forceLocation: 'home',
@@ -751,31 +751,31 @@ export default function App() {
       });
     });
 
-    // 21.8秒：通知を閉じ、「傘の状態」タブへ遷移（マイ傘イラスト＆スマートタグ検知）
-    scheduleStep(21800, () => {
+    // 【見どころ3】25.0秒：通知を閉じ、「傘の状態」タブへ遷移（マイ傘1本＆市販スマートタグ検知）
+    scheduleStep(25000, () => {
       setActiveToast(null);
       setActiveTab('umbrella');
-      setAutoTourStepLabel('④ [22-27s] 傘の状態（マイ傘1本＆スマートタグ検知）');
+      setAutoTourStepLabel('見どころ3 [25-31s] 傘の状態（マイ傘＆スマートタグ）');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
-    // 26.8秒：「傘の状態」画面を下へスクロール（マイ傘登録＆3ステップ図解を表示）
-    scheduleStep(26800, () => {
-      setAutoTourStepLabel('④ [27-32s] マイ傘登録（1本限定）＆3ステップ図解');
+    // 28.5秒：「傘の状態」画面を下へスクロール（マイ傘登録＆なぜスマートタグ？3ステップ図解を表示）
+    scheduleStep(28500, () => {
+      setAutoTourStepLabel('見どころ3 [28-34s] 市販スマートタグで見守る仕組み');
       scrollDemoScreenTo(340);
     });
 
-    // 32.0秒：上へスクロールして戻り、傘の検知場所を「🏠 玄関」→「🏢 会社」へ切り替え
-    scheduleStep(32000, () => {
+    // 【見どころ3】34.0秒：上へスクロールして戻り、傘の検知場所を「🏠 玄関」→「🏢 会社」へ切り替え（会社を見守る）
+    scheduleStep(34000, () => {
       scrollDemoScreenTo(0);
       setUmbrellaLocation('office');
-      setAutoTourStepLabel('⑤ [32-39s] オフィス到着（検知場所が「会社」へ変化）');
+      setAutoTourStepLabel('見どころ3 [34-39s] 傘の状態：会社を見守る');
     });
 
-    // 38.8秒：夕方の「帰宅前通知（18:00想定・会社に傘ありパターンA）」を発火
-    scheduleStep(38800, () => {
+    // 【見どころ4へ接続】39.2秒：傘が会社にある日の夕方、「帰宅前通知（18:00想定・会社の置き傘）」を発火
+    scheduleStep(39200, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('⑥ [39-45s] 帰宅前通知（会社の置き傘リマインド）');
+      setAutoTourStepLabel('見どころ4 [39-45s] 傘が会社にある日は帰宅前に通知');
       dispatchNotification({
         type: 'return',
         forceLocation: 'office',
@@ -783,28 +783,21 @@ export default function App() {
       });
     });
 
-    // 44.8秒：通知を閉じ、「設定」画面へ遷移（ログイン不要・地域・通知時刻設定）
-    scheduleStep(44800, () => {
+    // 【見どころ4】45.2秒：通知を閉じ、「通知履歴」画面へ遷移（帰宅前通知・強化通知・無駄買い防止効果を確認）
+    scheduleStep(45200, () => {
       setActiveToast(null);
-      setActiveTab('settings');
-      setAutoTourStepLabel('⑦ [45-50s] 設定画面（ログイン・GPS不要の簡単設定）');
-      window.setTimeout(() => scrollDemoScreenTo(0), 60);
-    });
-
-    // 47.3秒：「設定」画面を少し下へスクロールして出発・帰宅・しきい値を見せる
-    scheduleStep(47300, () => {
-      scrollDemoScreenTo(240);
-    });
-
-    // 49.8秒：「通知履歴」画面へ遷移し、今日発火した3種の通知履歴を確認
-    scheduleStep(49800, () => {
       setActiveTab('history');
-      setAutoTourStepLabel('⑧ [50-55s] 通知履歴で本日のリマインド記録を確認');
+      setAutoTourStepLabel('見どころ4 [45-52s] 通知履歴でリマインド実績を確認');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
-    // 53.2秒：最後にホーム画面（傘＝玄関）に戻してエンディング
-    scheduleStep(53200, () => {
+    // 49.0秒：「通知履歴」画面を少し下へスクロールして届いた通知一覧を見せる
+    scheduleStep(49000, () => {
+      scrollDemoScreenTo(220);
+    });
+
+    // 52.5秒：最後にホーム画面（傘＝玄関）に戻してエンディング
+    scheduleStep(52500, () => {
       setUmbrellaLocation('home');
       setActiveTab('home');
       setAutoTourStepLabel('🎬 フィナーレ（ホーム画面）');

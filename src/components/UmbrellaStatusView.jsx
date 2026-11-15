@@ -52,25 +52,25 @@ const UMBRELLA_COLORS = [
   }
 ];
 
-// スマートタグ＆センサー連携方式の選択肢（仕様書 第7章・第8章準拠）
+// 市販スマートタグ連携方式の選択肢（プレゼンスライド3「市販タグなら安く、手軽に使える」と完全一致）
 const TAG_TYPE_OPTIONS = [
   {
     id: 'airtag_sensor',
-    label: 'Apple AirTag ＋ 傘立てセンサー',
-    shortTagLabel: 'AirTag 併用',
-    desc: '玄関・会社の在否は傘立てセンサー（ESP32）で検知し、外出先での置き忘れ通知はiPhone標準の「探す」アプリで補完する構成です。'
+    label: 'Apple AirTag（市販スマートタグ）',
+    shortTagLabel: 'AirTag 連携',
+    desc: '高価な自作センサーやGPS内蔵傘を使わず、市販のAirTagで安く手軽に傘の場所を見守る構成です（外出先は「探す」の離れたら通知で補完）。'
   },
   {
     id: 'tile_sensor',
-    label: 'Tile / SmartTrack ＋ 傘立てセンサー',
-    shortTagLabel: 'Tile 併用',
-    desc: 'iPhone・Androidの両端末に対応。自宅・会社の傘立て検知と、外出先でのスマートタグ通知を組み合わせたハイブリッド構成です。'
+    label: 'Tile / SmartTrack（市販スマートタグ）',
+    shortTagLabel: 'Tile 連携',
+    desc: 'iPhone・Androidの両端末に対応。市販のスマートタグを傘1本に付けるだけで、自宅・会社・外出先の置き忘れを手軽に防ぐ構成です。'
   },
   {
     id: 'ble_beacon',
-    label: 'BLEスマートタグ直接検知（ESP32）',
-    shortTagLabel: 'BLEビーコン検知',
-    desc: '傘に取り付けたBLEビーコンタグの電波強度（RSSI）を、玄関・会社のESP32センサーが直接読み取って自動判定する構成です。'
+    label: 'BLEスマートタグ（近距離電波検知）',
+    shortTagLabel: 'BLEタグ検知',
+    desc: '傘に取り付けた市販BLEタグの電波強度（RSSI）から、玄関や会社に傘があるかを判定する構成です。'
   }
 ];
 
@@ -285,7 +285,7 @@ export default function UmbrellaStatusView({
           <span className="section-en-label">MY UMBRELLA &amp; TAG</span>
           <h1 className="page-main-title">傘の状態</h1>
           <p className="page-subtitle">
-            ログイン不要であなたのマイ傘（1本）とスマートタグ・傘立てセンサーを紐付けて見守ります。
+            ログイン不要であなたのマイ傘（1本）に市販スマートタグを紐付け、自宅・会社・外出先を見守ります。
           </p>
         </div>
         <button
@@ -538,17 +538,17 @@ export default function UmbrellaStatusView({
               </div>
             </div>
 
-            {/* Step 4: ペアリングID（デバイスID）と検索テスト */}
+            {/* Step 4: ペアリングID（タグ識別コード）と検索テスト */}
             <div className="register-field-block">
               <label className="register-field-label">
-                4. ペアリングID（傘立てセンサー／タグ識別コード）
+                4. スマートタグ識別コード（ペアリングID）
               </label>
               <div className="pairing-input-row">
                 <input
                   type="text"
                   value={draftPairingId}
                   onChange={(e) => setDraftPairingId(e.target.value)}
-                  placeholder="例：umbrella_stand_01"
+                  placeholder="例：smart_tag_01"
                   className="dest-text-input"
                   required
                 />
@@ -567,13 +567,13 @@ export default function UmbrellaStatusView({
               )}
             </div>
 
-            {/* 置き忘れ防止の役割分担ガイド（仕様書 第8章準拠） */}
+            {/* 置き忘れ防止の役割分担ガイド（プレゼンスライド3準拠） */}
             <div className="smarttag-role-guide">
               <ShieldCheck size={16} className="text-teal" />
               <div>
-                <strong>スマートタグ併用の役割分担について</strong>
+                <strong>なぜ市販スマートタグを使うのか？</strong>
                 <p>
-                  玄関・会社の在否判定と出発・帰宅リマインドは本アプリ（ameyaka）が行い、外出先（コンビニや電車内）での置き忘れ通知はスマートタグ側アプリ（「探す」や「Tile」）が担うことで、ログイン不要かつ電池消費を抑えて傘を守ります。
+                  傘立てセンサーの自作やGPS内蔵は費用がかかりますが、市販スマートタグなら安く手軽に導入できます。玄関・会社での持ち忘れ・置き傘通知は本アプリ（ameyaka）が行い、外出先（コンビニ等）での置き忘れはタグの「離れたら通知」で守ります。
                 </p>
               </div>
             </div>
@@ -594,36 +594,36 @@ export default function UmbrellaStatusView({
         )}
       </section>
 
-      {/* 発表会・プレゼン説明用：実機スマートタグがなくても流れを視覚的に説明できる3ステップ図解 */}
+      {/* 発表会・プレゼン説明用：スライド3と完全一致する3ステップ図解 */}
       <section className="smarttag-flow-explain-card">
         <div className="flow-explain-header">
-          <span className="section-en-label">HOW IT WORKS</span>
-          <h3 className="flow-explain-title">スマートタグ＆傘立てセンサー連携の流れ（構想・仕様）</h3>
+          <span className="section-en-label">WHY SMART TAG?</span>
+          <h3 className="flow-explain-title">市販スマートタグで見守る仕組み（なぜスマートタグ？）</h3>
           <p className="flow-explain-sub">
-            ログイン機能を使わず、1人1本の傘を以下の3ステップで見守る設計です。
+            自作センサーやGPS内蔵は費用がかかるため、市販タグで安く手軽に1本の傘を見守ります。
           </p>
         </div>
 
         <div className="flow-steps-grid">
           <div className="flow-step-item">
             <span className="flow-step-badge">STEP 1</span>
-            <strong>傘1本にタグを付けID登録</strong>
+            <strong>市販スマートタグを傘1本に装着</strong>
             <p>
-              手持ちの傘（1本）にスマートタグを取り付け、アプリに傘の名前とペアリングIDを登録します（アカウント登録は不要）。
+              高価な専用機器は不要。手持ちの傘（1本）に市販スマートタグを取り付け、アプリに登録します（ログイン不要）。
             </p>
           </div>
           <div className="flow-step-item">
             <span className="flow-step-badge">STEP 2</span>
-            <strong>玄関・会社と外出先で分担検知</strong>
+            <strong>玄関に残っていたら出発10分前に強化通知</strong>
             <p>
-              自宅・会社の傘立てにあるかはセンサーで検知し、コンビニ等の外出先での置き忘れはタグ標準アプリ（「探す」等）で通知します。
+              雨予報の日だけ朝に通知し、まだ傘が玄関に残っていたら出発10分前に「強化通知」で持ち忘れを防ぎます。
             </p>
           </div>
           <div className="flow-step-item">
             <span className="flow-step-badge">STEP 3</span>
-            <strong>雨の日だけ状況に合わせて通知</strong>
+            <strong>会社の置き傘＆外出先の置き忘れも防止</strong>
             <p>
-              雨予報の日の出発10分前に「まだ傘が玄関にあるときだけ」強化通知を出し、帰りは「会社に置き傘があるか」で文面を出し分けます。
+              傘が会社にある日は帰宅前に通知し、コンビニなど外出先はスマートタグの「離れたら通知」で守ります。
             </p>
           </div>
         </div>

@@ -211,19 +211,21 @@ export default function SettingsView({
 
       {/* 2. 時刻と対象時間帯・地域設定カード */}
       <section className="settings-card">
-        <div className="card-header-split">
-          <div>
-            <span className="section-en-label">SCHEDULE</span>
-            <h2 className="card-section-title">時刻と対象時間帯</h2>
-            <p className="card-desc-text">
-              外出から次の帰宅までを対象に雨が降るか判定し、通知時刻に自動でリマインドします。
-            </p>
+        <div className="card-header-block">
+          <div className="card-header-split">
+            <div>
+              <span className="section-en-label">SCHEDULE</span>
+              <h2 className="card-section-title">時刻と対象時間帯</h2>
+            </div>
+            <span className={`badge-pill ${weatherSource === 'real_api' ? 'badge-pill-teal' : 'badge-pill-warn'}`}>
+              {weatherSource === 'real_api'
+                ? `${weatherProviderLabel || 'Open-Meteo'}取得`
+                : '天気デモ値'}
+            </span>
           </div>
-          <span className={`badge-pill ${weatherSource === 'real_api' ? 'badge-pill-teal' : 'badge-pill-warn'}`}>
-            {weatherSource === 'real_api'
-              ? `${weatherProviderLabel || 'Open-Meteo'}取得`
-              : '天気デモ値'}
-          </span>
+          <p className="card-desc-text">
+            外出から次の帰宅までを対象に雨が降るか判定し、通知時刻に自動でリマインドします。
+          </p>
         </div>
 
         {/* 対象地域の選択（GPS不使用・主要地域プリセット） */}
@@ -373,17 +375,19 @@ export default function SettingsView({
 
       {/* 4. サーバー管理型Discord連携 ＆ 通知テストカード */}
       <section className="settings-card">
-        <div className="card-header-split">
-          <div>
-            <span className="section-en-label">SERVER NOTIFY &amp; DEMO TEST</span>
-            <h2 className="card-section-title">外部通知連携（サーバー管理）＆ テスト送信</h2>
-            <p className="card-desc-text">
-              セキュリティ保護のため、Webhook URLはブラウザーやLocalStorageには一切保存せず、サーバー側の環境変数（<code>DISCORD_WEBHOOK_URL</code>）のみで管理します。
-            </p>
+        <div className="card-header-block">
+          <div className="card-header-split">
+            <div>
+              <span className="section-en-label">SERVER NOTIFY &amp; DEMO TEST</span>
+              <h2 className="card-section-title">外部通知連携（サーバー管理）＆ テスト送信</h2>
+            </div>
+            <span className={`badge-pill ${serverDiscordConfigured ? 'badge-pill-teal' : 'badge-pill-warn'}`}>
+              {serverDiscordConfigured ? 'サーバーDiscord連携中' : '画面内・ブラウザ通知モード'}
+            </span>
           </div>
-          <span className={`badge-pill ${serverDiscordConfigured ? 'badge-pill-teal' : 'badge-pill-warn'}`}>
-            {serverDiscordConfigured ? 'サーバーDiscord連携中' : '画面内・ブラウザ通知モード'}
-          </span>
+          <p className="card-desc-text">
+            セキュリティ保護のため、Webhook URLはブラウザーやLocalStorageには一切保存せず、サーバー側の環境変数（<code>DISCORD_WEBHOOK_URL</code>）のみで管理します。
+          </p>
         </div>
 
         <div className="test-fire-buttons-grid">

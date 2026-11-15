@@ -9,7 +9,8 @@ import {
   SlidersHorizontal,
   Smartphone,
   Monitor,
-  Send
+  Send,
+  Maximize
 } from 'lucide-react';
 import HomeView from './components/HomeView';
 import SettingsView from './components/SettingsView';
@@ -138,6 +139,30 @@ export default function App() {
 
   // 発表会用の画面表示モード（'pc'：PCワイド表示 | 'mobile_frame'：スマホ画面プレビュー）
   const [displayMode, setDisplayMode] = useState('pc');
+  const [isPresentationMode, setIsPresentationMode] = useState(false);
+  const [presentationError, setPresentationError] = useState('');
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isFullscreen = Boolean(document.fullscreenElement);
+      setIsPresentationMode(isFullscreen);
+      if (isFullscreen) setPresentationError('');
+    };
+    const handlePresentationKeyDown = (event) => {
+      if (event.key === 'Escape' && document.fullscreenElement) {
+        document.exitFullscreen().catch((error) => {
+          setPresentationError(`全画面表示を終了できませんでした: ${error.message}`);
+        });
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('keydown', handlePresentationKeyDown);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('keydown', handlePresentationKeyDown);
+    };
+  }, []);
 
   // 設定の読み込み（LocalStorage対応）
   const [settings, setSettings] = useState(() => {
@@ -271,6 +296,20 @@ export default function App() {
     handleSaveSettings(updated);
   };
 
+  const handleStartPresentationMode = async () => {
+    setPresentationError('');
+    if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) {
+      setPresentationError('このブラウザーでは全画面表示を利用できません。');
+      return;
+    }
+
+    try {
+      await document.documentElement.requestFullscreen();
+    } catch (error) {
+      setPresentationError(`全画面表示を開始できませんでした: ${error.message}`);
+    }
+  };
+
   // 傘の状態を順番に切り替えるハンドラ
   const handleCycleUmbrellaState = () => {
     setUmbrellaLocation((prev) => {
@@ -396,7 +435,11 @@ export default function App() {
   };
 
   return (
-    <div className="app-root-wrapper">
+    <div
+      className={`app-root-wrapper ${displayMode === 'mobile_frame' ? 'mobile-preview-mode' : ''} ${
+        isPresentationMode ? 'presentation-mode' : ''
+      }`}
+    >
       {/* 発表会・デモ操作バー（画面最上部に常時固定：表示モード・天気・地域・テスト通知を1クリック切り替え） */}
       <div className="demo-control-bar">
         <div className="demo-bar-label">
@@ -476,6 +519,14 @@ export default function App() {
           <button
             type="button"
             className="demo-action-btn"
+            onClick={handleStartPresentationMode}
+            title="全画面を終了するにはEscキーを押してください"
+          >
+            <Maximize size={12} /> 撮影モード（全画面）
+          </button>
+          <button
+            type="button"
+            className="demo-action-btn"
             onClick={() => setIsNotifModalOpen(true)}
           >
             <Send size={12} /> 通知文面・テスト発火
@@ -489,6 +540,12 @@ export default function App() {
           </button>
         </div>
       </div>
+
+      {presentationError && (
+        <div className="presentation-error" role="alert">
+          {presentationError}
+        </div>
+      )}
 
       {/* ライブ通知トースト（発火時に画面上部へロック画面風ポップアップ） */}
       <LiveLockScreenToast

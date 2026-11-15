@@ -51,8 +51,62 @@ select {
 
 .app-root-wrapper {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
+}
+
+.app-root-wrapper.presentation-mode {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.presentation-mode .demo-control-bar {
+  display: none;
+}
+
+.presentation-mode .app-shell {
+  height: 100%;
+  min-height: 0;
+}
+
+.presentation-mode .pc-sidebar {
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.presentation-mode .main-area {
+  height: 100%;
+  min-height: 0;
+}
+
+.presentation-mode .main-content-scroll {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.presentation-mode .main-content-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.presentation-error {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 200;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  padding: 10px 16px;
+  border: 1px solid #F5D9A6;
+  border-radius: 12px;
+  background-color: #FFF8EC;
+  color: #8A4B16;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(21, 41, 48, 0.12);
 }
 
 .app-shell {
@@ -2617,6 +2671,38 @@ select {
 }
 
 @media (max-width: 820px) {
+  .app-root-wrapper.mobile-preview-mode {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .demo-control-bar {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .demo-control-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .demo-bar-label,
+  .demo-display-toggle,
+  .demo-bar-sep,
+  .demo-mode-group,
+  .demo-select-group,
+  .demo-extra-actions {
+    flex-shrink: 0;
+  }
+
+  .demo-mode-group {
+    flex-wrap: nowrap;
+  }
+
   .pc-sidebar {
     display: none;
   }
@@ -2686,5 +2772,38 @@ select {
     justify-content: space-around;
     padding-bottom: env(safe-area-inset-bottom);
     z-index: 50;
+  }
+
+  .phone-stage-background {
+    min-height: 0;
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+    background: var(--main-bg);
+  }
+
+  .phone-device-bezel {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .phone-notch-bar {
+    display: none;
+  }
+
+  .phone-screen-scroll {
+    min-height: 0;
+    padding: 18px 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .phone-bottom-tabbar {
+    height: calc(66px + env(safe-area-inset-bottom));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
   }
 }

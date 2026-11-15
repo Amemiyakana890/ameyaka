@@ -1,0 +1,626 @@
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Umbrella,
+  Home,
+  Settings,
+  Bell,
+  CloudRain,
+  Sun,
+  SlidersHorizontal,
+  Smartphone,
+  Monitor,
+  Send
+} from 'lucide-react';
+import HomeView from './components/HomeView';
+import SettingsView from './components/SettingsView';
+import HistoryView from './components/HistoryView';
+import UmbrellaStatusView from './components/UmbrellaStatusView';
+import NotificationPreviewModal, {
+  LiveLockScreenToast
+} from './components/NotificationPreviewModal';
+import IosGuideModal from './components/IosGuideModal';
+import {
+  getRainyDemoWeather,
+  getSunnyDemoWeather,
+  fetchRealWeather
+} from './services/weatherService';
+import {
+  buildNotificationPayload,
+  triggerBrowserNotification
+} from './services/notificationService';
+import { PRESET_REGIONS, getRegionById } from './data/regions';
+
+// 初期設定値（仕様書 4.2 に準拠 ＋ 個別目的地リスト対応）
+const DEFAULT_SETTINGS = {
+  regionId: 'shibuya',
+  enableDeparture: true,
+  enableReturn: true,
+  enableEnhanced: true,
+  departureTime: '08:30',
+  departureNotifyTime: '08:00',
+  returnTime: '18:30',
+  returnNotifyTime: '18:00',
+  rainThreshold: 40,
+  optimizeDuplicate: true,
+  customDestinations: []
+};
+
+// 初期通知履歴（Figmaデザインおよびスマホ設計PDFの履歴例を網羅）
+const INITIAL_HISTORY = [
+  {
+    id: 'hist-1',
+    recordSource: 'sample',
+    type: 'departure',
+    timeLabel: '見本 8:00',
+    title: '午後から雨が降る予報です',
+    message: '降水確率は70%。傘を忘れずにお持ちください。'
+  },
+  {
+    id: 'hist-2',
+    recordSource: 'sample',
+    type: 'enhanced',
+    timeLabel: '見本 8:20',
+    title: '傘はまだ玄関にあります',
+    message: 'まもなく出発時刻です。傘をお持ちください。'
+  },
+  {
+    id: 'hist-3',
+    recordSource: 'sample',
+    type: 'return',
+    timeLabel: '見本 18:00',
+    title: '帰宅時間に雨の予報です',
+    message: '会社に置いてある傘をお忘れなく。'
+  },
+  {
+    id: 'hist-4',
+    recordSource: 'sample',
+    type: 'return',
+    timeLabel: '見本 18:00',
+    title: '帰宅時間に雨の予報です',
+    message: '降水確率は60%。傘はお持ちですか？'
+  },
+  {
+    id: 'hist-5',
+    recordSource: 'sample',
+    type: 'departure',
+    timeLabel: '見本 8:00',
+    title: '夕方から雨が降る予報です',
+    message: '降水確率は60%。折りたたみ傘がおすすめです。'
+  }
+];
+
+// 傘のデモ状態プリセット（仕様書 7.1 に準拠）
+const UMBRELLA_STATES = {
+  home: {
+    device_id: 'umbrella_stand_01',
+    umbrellaPresent: true,
+    batteryPercent: 82,
+    connection: 'good',
+    connectionLabel: '良好',
+    location: 'home',
+    locationLabel: '自宅',
+    badgeText: 'デモ状態',
+    statusText: '傘は玄関にあります',
+    detectionChip: '傘立てで検知（デモ）',
+    lastChecked: 'たった今'
+  },
+  office: {
+    device_id: 'umbrella_stand_office',
+    umbrellaPresent: true,
+    batteryPercent: 79,
+    connection: 'good',
+    connectionLabel: '良好',
+    location: 'office',
+    locationLabel: '会社',
+    badgeText: 'デモ状態',
+    statusText: '傘は会社にあります',
+    detectionChip: 'オフィス傘立てで検知（デモ）',
+    lastChecked: 'たった今'
+  },
+  unknown: {
+    device_id: 'umbrella_stand_01',
+    umbrellaPresent: false,
+    batteryPercent: 80,
+    connection: 'good',
+    connectionLabel: '良好',
+    location: 'unknown',
+    locationLabel: '外出中',
+    badgeText: 'デモ状態',
+    statusText: '傘を持ち出し中です',
+    detectionChip: '持ち出し中（デモ）',
+    lastChecked: 'たった今'
+  }
+};
+
+export default function App() {
+  // ナビゲーション状態（'home' | 'settings' | 'history' | 'umbrella'）
+  const [activeTab, setActiveTab] = useState('home');
+
+  // 発表会用の画面表示モード（'pc'：PCワイド表示 | 'mobile_frame'：スマホ画面プレビュー）
+  const [displayMode, setDisplayMode] = useState('pc');
+
+  // 設定の読み込み（LocalStorage対応）
+  const [settings, setSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('ameyaka_settings');
+      if (!saved) return DEFAULT_SETTINGS;
+
+      const savedSettings = JSON.parse(saved);
+      if (
+        savedSettings &&
+        typeof savedSettings === 'object' &&
+        Object.prototype.hasOwnProperty.call(savedSettings, 'discordWebhookUrl')
+      ) {
+        delete savedSettings.discordWebhookUrl;
+        try {
+          localStorage.setItem('ameyaka_settings', JSON.stringify(savedSettings));
+        } catch {
+          localStorage.removeItem('ameyaka_settings');
+        }
+      }
+      return { ...DEFAULT_SETTINGS, ...savedSettings };
+    } catch {
+      return DEFAULT_SETTINGS;
+    }
+  });
+
+  // 天気モード（'demo_rainy' | 'demo_sunny' | 'real_api'）
+  const [weatherMode, setWeatherMode] = useState('demo_rainy');
+  const [weather, setWeather] = useState(() =>
+    getRainyDemoWeather(settings.regionId, settings.rainThreshold)
+  );
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState(null);
+
+  // 傘の状態（'home' | 'office' | 'unknown'）
+  const [umbrellaLocation, setUmbrellaLocation] = useState('home');
+  const umbrellaStatus = UMBRELLA_STATES[umbrellaLocation] || UMBRELLA_STATES.home;
+
+  // 通知履歴（LocalStorage対応）
+  const [historyItems, setHistoryItems] = useState(() => {
+    try {
+      const saved = localStorage.getItem('ameyaka_history');
+      if (!saved) return INITIAL_HISTORY;
+
+      return JSON.parse(saved).map((item) => ({
+        ...item,
+        recordSource:
+          item.recordSource ||
+          (['hist-1', 'hist-2', 'hist-3', 'hist-4', 'hist-5'].includes(item.id)
+            ? 'sample'
+            : 'manual_test')
+      }));
+    } catch {
+      return INITIAL_HISTORY;
+    }
+  });
+
+  // モーダル・ライブ通知トースト状態
+  const [isNotifModalOpen, setIsNotifModalOpen] = useState(false);
+  const [isIosGuideOpen, setIsIosGuideOpen] = useState(false);
+  const [activeToast, setActiveToast] = useState(null);
+
+  // 天気データの更新処理
+  const loadWeather = useCallback(async () => {
+    setWeatherError(null);
+    if (weatherMode === 'demo_rainy') {
+      setWeather(getRainyDemoWeather(settings.regionId, settings.rainThreshold));
+      return;
+    }
+    if (weatherMode === 'demo_sunny') {
+      setWeather(getSunnyDemoWeather(settings.regionId, settings.rainThreshold));
+      return;
+    }
+
+    // 実際のOpen-Meteo APIから取得
+    setWeatherLoading(true);
+    try {
+      const realData = await fetchRealWeather(settings.regionId, settings);
+      setWeather(realData);
+    } catch (err) {
+      setWeatherError(
+        err.message || '天気APIからの取得に失敗しました。デモデータ表示に切り替えることができます。'
+      );
+      const reg = getRegionById(settings.regionId);
+      setWeather((prev) => ({ ...prev, regionName: reg.name }));
+    } finally {
+      setWeatherLoading(false);
+    }
+  }, [weatherMode, settings]);
+
+  useEffect(() => {
+    loadWeather();
+  }, [loadWeather]);
+
+  // 設定保存ハンドラ
+  const handleSaveSettings = (newSettings) => {
+    const safeSettings = { ...newSettings };
+    delete safeSettings.discordWebhookUrl;
+    setSettings(safeSettings);
+    try {
+      localStorage.setItem('ameyaka_settings', JSON.stringify(safeSettings));
+    } catch {
+      // ストレージ制限時はメモリ上で保持
+    }
+  };
+
+  // 個別の目的地を追加するハンドラ
+  const handleAddDestination = (destItem) => {
+    const currentList = settings.customDestinations || [];
+    const updated = {
+      ...settings,
+      customDestinations: [...currentList, destItem]
+    };
+    handleSaveSettings(updated);
+  };
+
+  // 個別の目的地を削除するハンドラ
+  const handleRemoveDestination = (destId) => {
+    const currentList = settings.customDestinations || [];
+    const updated = {
+      ...settings,
+      customDestinations: currentList.filter((d) => d.id !== destId)
+    };
+    handleSaveSettings(updated);
+  };
+
+  // デモ用の地域クイック変更ハンドラ
+  const handleQuickRegionChange = (e) => {
+    const newRegionId = e.target.value;
+    const updated = { ...settings, regionId: newRegionId };
+    handleSaveSettings(updated);
+  };
+
+  // 傘の状態を順番に切り替えるハンドラ
+  const handleCycleUmbrellaState = () => {
+    setUmbrellaLocation((prev) => {
+      if (prev === 'home') return 'office';
+      if (prev === 'office') return 'unknown';
+      return 'home';
+    });
+  };
+
+  // 手動のデモ通知を表示し、履歴へ記録する
+  const handleTriggerNotification = (
+    type,
+    forceLocation = null,
+    overrideSettings = null
+  ) => {
+    const activeSettings = overrideSettings || settings;
+    const targetLocation = forceLocation || umbrellaLocation;
+    if (forceLocation && forceLocation !== umbrellaLocation) {
+      setUmbrellaLocation(forceLocation);
+    }
+    const targetUmbrella = UMBRELLA_STATES[targetLocation] || umbrellaStatus;
+
+    const payload = buildNotificationPayload(
+      type,
+      weather,
+      targetUmbrella,
+      activeSettings
+    );
+
+    // 1. 通知履歴の先頭に追加
+    const newItem = {
+      id: `test-${Date.now()}`,
+      recordSource: 'manual_test',
+      type: payload.type,
+      timeLabel: payload.timeLabel,
+      title: payload.title,
+      message: payload.message
+    };
+    const updatedHistory = [newItem, ...historyItems];
+    setHistoryItems(updatedHistory);
+    try {
+      localStorage.setItem('ameyaka_history', JSON.stringify(updatedHistory));
+    } catch {
+      // ストレージ制限時はメモリ保持
+    }
+
+    // 2. ブラウザ通知（許可されている場合）
+    triggerBrowserNotification(payload);
+
+    // 3. 画面上部にロック画面風のデモトーストを表示
+    setActiveToast({
+      ...payload,
+      demoStatus: '手動デモ通知（自動配信・外部送信なし）'
+    });
+  };
+
+  // 通知履歴を初期状態に戻すハンドラ
+  const handleResetHistory = () => {
+    setHistoryItems(INITIAL_HISTORY);
+    try {
+      localStorage.setItem('ameyaka_history', JSON.stringify(INITIAL_HISTORY));
+    } catch {
+      // ignore
+    }
+  };
+
+  // iPhone導入案内モーダルからのブラウザ通知許可リクエスト
+  const handleAllowNotification = () => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      Notification.requestPermission();
+    }
+  };
+
+  const navItems = [
+    { id: 'home', label: 'ホーム', icon: Home },
+    { id: 'settings', label: '設定', icon: Settings },
+    { id: 'history', label: '通知履歴', icon: Bell },
+    { id: 'umbrella', label: '傘の状態', icon: Umbrella }
+  ];
+
+  // 各画面の描画関数
+  const renderActiveView = () => {
+    if (activeTab === 'home') {
+      return (
+        <HomeView
+          weather={weather}
+          weatherLoading={weatherLoading}
+          weatherError={weatherError}
+          onRetryWeather={loadWeather}
+          settings={settings}
+          onAddDestination={handleAddDestination}
+          onRemoveDestination={handleRemoveDestination}
+          umbrellaStatus={umbrellaStatus}
+          onNavigate={setActiveTab}
+        />
+      );
+    }
+    if (activeTab === 'settings') {
+      return (
+        <SettingsView
+          settings={settings}
+          weatherSource={weather.source}
+          onSaveSettings={handleSaveSettings}
+          onTriggerNotification={handleTriggerNotification}
+        />
+      );
+    }
+    if (activeTab === 'history') {
+      return (
+        <HistoryView
+          historyItems={historyItems}
+          onResetHistory={handleResetHistory}
+        />
+      );
+    }
+    return (
+      <UmbrellaStatusView
+        umbrellaStatus={umbrellaStatus}
+        onCycleUmbrellaState={handleCycleUmbrellaState}
+        onSetUmbrellaLocation={setUmbrellaLocation}
+      />
+    );
+  };
+
+  return (
+    <div className="app-root-wrapper">
+      {/* 発表会・デモ操作バー（画面最上部に常時固定：表示モード・天気・地域・テスト通知を1クリック切り替え） */}
+      <div className="demo-control-bar">
+        <div className="demo-bar-label">
+          <SlidersHorizontal size={14} />
+          <span>デモ操作：</span>
+        </div>
+
+        {/* PCワイド表示 ／ スマホ画面プレビュー切り替え */}
+        <div className="demo-display-toggle">
+          <button
+            type="button"
+            className={`demo-chip-btn ${displayMode === 'pc' ? 'active' : ''}`}
+            onClick={() => setDisplayMode('pc')}
+            title="Webサイトとして見やすいPCワイド表示"
+          >
+            <Monitor size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            PCワイド表示
+          </button>
+          <button
+            type="button"
+            className={`demo-chip-btn ${displayMode === 'mobile_frame' ? 'active' : ''}`}
+            onClick={() => setDisplayMode('mobile_frame')}
+            title="スマホ画面サイズのプレビュー（390×844px）"
+          >
+            <Smartphone size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            スマホ画面プレビュー
+          </button>
+        </div>
+
+        <div className="demo-bar-sep" />
+
+        {/* 天気モード切り替え */}
+        <div className="demo-mode-group">
+          <button
+            type="button"
+            className={`demo-chip-btn ${weatherMode === 'demo_rainy' ? 'active' : ''}`}
+            onClick={() => setWeatherMode('demo_rainy')}
+          >
+            🌧️ 雨予報 (70%)
+          </button>
+          <button
+            type="button"
+            className={`demo-chip-btn ${weatherMode === 'demo_sunny' ? 'active' : ''}`}
+            onClick={() => setWeatherMode('demo_sunny')}
+          >
+            ☀️ 晴れ (10%)
+          </button>
+          <button
+            type="button"
+            className={`demo-chip-btn ${weatherMode === 'real_api' ? 'active' : ''}`}
+            onClick={() => setWeatherMode('real_api')}
+          >
+            🌐 実天気API
+          </button>
+        </div>
+
+        {/* 地域選択 */}
+        <div className="demo-select-group">
+          <label className="demo-select-label">
+            地域：
+            <select
+              value={settings.regionId}
+              onChange={handleQuickRegionChange}
+              className="demo-region-select"
+            >
+              {PRESET_REGIONS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {/* 通知テスト＆iPhone案内 */}
+        <div className="demo-extra-actions">
+          <button
+            type="button"
+            className="demo-action-btn"
+            onClick={() => setIsNotifModalOpen(true)}
+          >
+            <Send size={12} /> 通知文面・テスト発火
+          </button>
+          <button
+            type="button"
+            className="demo-action-btn"
+            onClick={() => setIsIosGuideOpen(true)}
+          >
+            <Smartphone size={12} /> iPhone導入案内
+          </button>
+        </div>
+      </div>
+
+      {/* ライブ通知トースト（発火時に画面上部へロック画面風ポップアップ） */}
+      <LiveLockScreenToast
+        activeToast={activeToast}
+        onClose={() => setActiveToast(null)}
+        onNavigate={setActiveTab}
+      />
+
+      {/* スマホ設計PDF 3ページ目：通知の文面（ロック画面通知3種）モーダル */}
+      <NotificationPreviewModal
+        isOpen={isNotifModalOpen}
+        onClose={() => setIsNotifModalOpen(false)}
+        weather={weather}
+        onTriggerNotification={handleTriggerNotification}
+      />
+
+      {/* スマホ設計PDF 4ページ目：iPhoneホーム画面への追加・通知許可案内モーダル */}
+      <IosGuideModal
+        isOpen={isIosGuideOpen}
+        onClose={() => setIsIosGuideOpen(false)}
+        onAllowNotification={handleAllowNotification}
+      />
+
+      {/* 表示モードに応じたレンダリング（PCワイド表示 or スマホ画面プレビュー） */}
+      {displayMode === 'mobile_frame' ? (
+        <div className="phone-stage-background">
+          <div className="phone-device-bezel">
+            <div className="phone-notch-bar">
+              <span className="phone-status-time">9:41</span>
+              <div className="phone-dynamic-island" />
+              <span className="phone-status-Right">5G 100%</span>
+            </div>
+
+            <div className="phone-screen-scroll">
+              {renderActiveView()}
+            </div>
+
+            <nav className="phone-bottom-tabbar">
+              {navItems.map((item) => {
+                const IconComponent = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`mobile-tab-btn ${activeTab === item.id ? 'active' : ''}`}
+                    onClick={() => setActiveTab(item.id)}
+                  >
+                    <IconComponent size={20} />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      ) : (
+        <div className="app-shell">
+          {/* PC幅：左サイドバー（仕様書 3 共通仕様に準拠） */}
+          <aside className="pc-sidebar">
+            <div className="sidebar-top">
+              <div className="brand-header" onClick={() => setActiveTab('home')}>
+                <div className="brand-logo-box">
+                  <Umbrella size={22} />
+                </div>
+                <div className="brand-texts">
+                  <span className="brand-name">ameyaka</span>
+                  <span className="brand-catch">傘を、忘れない。</span>
+                </div>
+              </div>
+
+              <nav className="sidebar-nav">
+                {navItems.map((item) => {
+                  const IconComponent = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`sidebar-nav-btn ${activeTab === item.id ? 'active' : ''}`}
+                      onClick={() => setActiveTab(item.id)}
+                    >
+                      <IconComponent size={19} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            {/* 左下のミニ天気表示（仕様書 3：今日の（地域名）天気・降水確率） */}
+            <div className="sidebar-mini-weather" onClick={() => setActiveTab('home')}>
+              <div className="mini-weather-icon">
+                {weather.weatherType === 'sunny' ? (
+                  <Sun size={20} />
+                ) : (
+                  <CloudRain size={20} />
+                )}
+              </div>
+              <div className="mini-weather-info">
+                <span className="mini-weather-region">今日の{weather.regionName}</span>
+                <strong className="mini-weather-summary">
+                  {weather.shortSummary}・{weather.precipitationProbability}%
+                </strong>
+              </div>
+            </div>
+          </aside>
+
+          {/* メインエリア */}
+          <div className="main-area">
+            <main className="main-content-scroll">
+              {renderActiveView()}
+            </main>
+          </div>
+
+          {/* スマホ幅ブラウザ用：画面下のタブバー */}
+          <nav className="mobile-tabbar">
+            {navItems.map((item) => {
+              const IconComponent = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`mobile-tab-btn ${activeTab === item.id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(item.id)}
+                >
+                  <IconComponent size={20} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+      )}
+    </div>
+  );
+}

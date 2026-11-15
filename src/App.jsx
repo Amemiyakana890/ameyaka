@@ -98,6 +98,19 @@ const INITIAL_HISTORY = [
   }
 ];
 
+// ログイン不要・1本限定のマイ傘＆スマートタグ初期設定（初期状態は「未登録（isRegistered: false）」として矛盾を防ぐ）
+const UMBRELLA_PROFILE_STORAGE_KEY = 'ameyaka_umbrella_profile_v2';
+const DEFAULT_UMBRELLA_PROFILE = {
+  isRegistered: false,
+  name: 'いつもの傘',
+  tagType: 'airtag_sensor',
+  tagLabel: 'Apple AirTag ＋ 傘立てセンサー',
+  shortTagLabel: 'AirTag 併用',
+  pairingId: 'umbrella_stand_01',
+  colorId: 'teal',
+  updatedAt: '未登録'
+};
+
 // 傘のデモ状態プリセット（仕様書 7.1 に準拠）
 const UMBRELLA_STATES = {
   home: {
@@ -229,6 +242,40 @@ export default function App() {
   // 傘の状態（'home' | 'office' | 'unknown'）
   const [umbrellaLocation, setUmbrellaLocation] = useState('home');
   const umbrellaStatus = UMBRELLA_STATES[umbrellaLocation] || UMBRELLA_STATES.home;
+
+  // 登録中のマイ傘（1本限定・初期値は未登録・LocalStorage保存）
+  const [umbrellaProfile, setUmbrellaProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem(UMBRELLA_PROFILE_STORAGE_KEY);
+      if (!saved) return DEFAULT_UMBRELLA_PROFILE;
+      return { ...DEFAULT_UMBRELLA_PROFILE, ...JSON.parse(saved) };
+    } catch {
+      return DEFAULT_UMBRELLA_PROFILE;
+    }
+  });
+
+  const handleSaveUmbrellaProfile = (newProfile) => {
+    const updated = {
+      ...DEFAULT_UMBRELLA_PROFILE,
+      ...newProfile,
+      isRegistered: true
+    };
+    setUmbrellaProfile(updated);
+    try {
+      localStorage.setItem(UMBRELLA_PROFILE_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleUnregisterUmbrellaProfile = () => {
+    setUmbrellaProfile(DEFAULT_UMBRELLA_PROFILE);
+    try {
+      localStorage.removeItem(UMBRELLA_PROFILE_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // 通知履歴（LocalStorage対応）
   const [historyItems, setHistoryItems] = useState(() => {
@@ -579,6 +626,7 @@ export default function App() {
           onAddDestination={handleAddDestination}
           onRemoveDestination={handleRemoveDestination}
           umbrellaStatus={umbrellaStatus}
+          umbrellaProfile={umbrellaProfile}
           onNavigate={setActiveTab}
           onTriggerScheduleNotification={handleTriggerScheduleNotification}
         />
@@ -608,6 +656,9 @@ export default function App() {
     return (
       <UmbrellaStatusView
         umbrellaStatus={umbrellaStatus}
+        umbrellaProfile={umbrellaProfile}
+        onSaveUmbrellaProfile={handleSaveUmbrellaProfile}
+        onUnregisterUmbrellaProfile={handleUnregisterUmbrellaProfile}
         onCycleUmbrellaState={handleCycleUmbrellaState}
         onSetUmbrellaLocation={setUmbrellaLocation}
       />

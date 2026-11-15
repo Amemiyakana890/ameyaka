@@ -82,43 +82,50 @@ function timeToMinutes(timeStr) {
   return h * 60 + m;
 }
 
-// 傘の要否×現在の傘の場所を組み合わせたクロス判定アドバイスを返す
-function getUmbrellaCrossAdvice(isUmbrellaNeeded, umbrellaStatus) {
+// 傘の要否×現在の傘の場所を組み合わせたクロス判定アドバイスを返す（未登録時は矛盾が起きないよう案内を表示）
+function getUmbrellaCrossAdvice(isUmbrellaNeeded, umbrellaStatus, umbrellaProfile) {
+  if (!umbrellaProfile?.isRegistered) {
+    return {
+      tone: 'neutral',
+      text: '💡 マイ傘・スマートタグは未登録です（タップして連携の仕組み・デモ登録を見る）'
+    };
+  }
+
   const loc = umbrellaStatus?.location || 'home';
   if (isUmbrellaNeeded) {
     if (loc === 'home') {
       return {
         tone: 'good',
-        text: '🏠 傘は玄関に待機中（出発時にそのまま持ち出せます）'
+        text: '🏠 [デモ連携] 傘は玄関に待機中（出発時にそのまま持ち出せます）'
       };
     }
     if (loc === 'office') {
       return {
         tone: 'warn',
-        text: '🏢 注意：傘が会社にあります（自宅出発時は予備の傘を）'
+        text: '🏢 [デモ連携] 注意：傘が会社にあります（自宅出発時は予備の傘を）'
       };
     }
     return {
       tone: 'active',
-      text: '✅ 現在傘を持ち出し中です（今日の雨対策はバッチリ！）'
+      text: '✅ [デモ連携] 現在傘を持ち出し中です（今日の雨対策はバッチリ！）'
     };
   }
 
   if (loc === 'home') {
     return {
       tone: 'neutral',
-      text: '🏠 傘は玄関で待機中（今日はお留守番で大丈夫です）'
+      text: '🏠 [デモ連携] 傘は玄関で待機中（今日はお留守番で大丈夫です）'
     };
   }
   if (loc === 'office') {
     return {
       tone: 'neutral',
-      text: '🏢 傘は会社に保管中（今日は雨が降らない見込みです）'
+      text: '🏢 [デモ連携] 傘は会社に保管中（今日は雨が降らない見込みです）'
     };
   }
   return {
     tone: 'warn',
-    text: '🚶 現在傘を持ち出し中（晴れの日の置き忘れにご注意ください）'
+    text: '🚶 [デモ連携] 現在傘を持ち出し中（晴れの日の置き忘れにご注意ください）'
   };
 }
 
@@ -138,6 +145,7 @@ export default function HomeView({
   onAddDestination,
   onRemoveDestination,
   umbrellaStatus,
+  umbrellaProfile,
   onNavigate,
   onTriggerScheduleNotification
 }) {
@@ -175,7 +183,7 @@ export default function HomeView({
   const isDemoWeather = weather.source === 'demo_rainy' || weather.source === 'demo_sunny';
   const eyebrowText = isUmbrellaNeeded ? '持っていこう' : '置いていこう';
   const mainJudgmentTitle = isUmbrellaNeeded ? '今日は傘が必要です' : '今日は傘は不要です';
-  const crossAdvice = getUmbrellaCrossAdvice(isUmbrellaNeeded, umbrellaStatus);
+  const crossAdvice = getUmbrellaCrossAdvice(isUmbrellaNeeded, umbrellaStatus, umbrellaProfile);
   const hourlySlots = weather.hourlySlots || [];
 
   const customDestinations = settings.customDestinations || [];
@@ -562,7 +570,7 @@ export default function HomeView({
         )}
       </section>
 
-      {/* スマートタグ・傘の状態カード（タップで傘の状態画面へ遷移） */}
+      {/* スマートタグ・傘の状態カード（未登録時とデモ登録時を明確に区別し、勘違いを防止） */}
       <button
         type="button"
         className="smarttag-summary-card"
@@ -573,11 +581,30 @@ export default function HomeView({
           <Umbrella size={18} className="mobile-only-icon" />
         </div>
         <div className="smarttag-summary-info">
-          <span className="smarttag-eyebrow">傘の状態（デモ）</span>
-          <strong className="smarttag-status-title">{umbrellaStatus.statusText}</strong>
+          <span className="smarttag-eyebrow">
+            {umbrellaProfile?.isRegistered
+              ? `マイ傘（デモ登録）：${umbrellaProfile.name}（${umbrellaProfile.shortTagLabel || 'AirTag 併用'}）`
+              : 'マイ傘・スマートタグ連携（実機未接続）'}
+          </span>
+          <strong className="smarttag-status-title">
+            {umbrellaProfile?.isRegistered
+              ? umbrellaStatus.statusText
+              : `マイ傘は未登録です（デモ状態：${umbrellaStatus.statusText}）`}
+          </strong>
         </div>
-        <div className="smarttag-connection-right demo-status-right">
-          <span>実機未接続</span>
+        <div
+          className={`smarttag-connection-right ${
+            umbrellaProfile?.isRegistered ? '' : 'demo-status-right'
+          }`}
+        >
+          {umbrellaProfile?.isRegistered ? (
+            <>
+              <span className="status-dot-green" />
+              <span>デモ登録中</span>
+            </>
+          ) : (
+            <span>未登録・仕組みを見る</span>
+          )}
           <ChevronRight size={16} className="chevron-muted" />
         </div>
       </button>

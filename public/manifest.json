@@ -2,7 +2,7 @@
   "name": "ameyaka — 傘を、忘れない。",
   "short_name": "ameyaka",
   "description": "天気情報とスマートタグ・傘立てセンサーで傘の持ち忘れ・置き忘れを防ぐアプリ",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#EEF3F4",
   "theme_color": "#2A7282",

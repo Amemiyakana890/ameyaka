@@ -886,7 +886,49 @@ export default function App() {
           {/* メインエリア */}
           <div className="main-area">
             <main className="main-content-scroll">
-              {renderActiveView()}
+              <div className="main-scroll-inner">
+                {renderActiveView()}
+
+                {/* 公開審査・運営提出用フッター（GitHub各資料への相互リンク ＆ 個人情報保護表記） */}
+                <footer className="public-docs-footer">
+                  <div className="public-privacy-note">
+                    🛡️ プライバシー保護設計：ログイン不要・GPS（現在地）不使用・個人情報の外部送信なし
+                  </div>
+                  <div className="public-docs-links">
+                    <a
+                      href="https://github.com/Amemiyakana890/Rainy-Reminder"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      GitHubトップ (README)
+                    </a>
+                    <span>・</span>
+                    <a
+                      href="https://github.com/Amemiyakana890/Rainy-Reminder/blob/main/docs/spec.md"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      仕様書 (spec.md)
+                    </a>
+                    <span>・</span>
+                    <a
+                      href="https://github.com/Amemiyakana890/Rainy-Reminder/blob/main/docs/technology.md"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      技術構成表
+                    </a>
+                    <span>・</span>
+                    <a
+                      href="https://github.com/Amemiyakana890/Rainy-Reminder/blob/main/docs/privacy-terms.md"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      プライバシーポリシー・利用規約
+                    </a>
+                  </div>
+                </footer>
+              </div>
             </main>
           </div>
 

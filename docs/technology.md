@@ -1,5 +1,7 @@
 # 技術構成表
 
+> **クイック移動**： [🏠 GitHubトップ (README)](../README.md) ｜ [🌐 Webアプリを開く (GitHub Pages)](https://amemiyakana890.github.io/Rainy-Reminder/) ｜ [📘 仕様書](./spec.md) ｜ [📙 プロジェクト憲法](../ANTIGRAVITY.md) ｜ [🛡️ プライバシー・規約](./privacy-terms.md)
+
 この表は現在の実装内容を記載しています。全体の機能仕様や画面仕様については[仕様書](./spec.md)を参照してください。
 
 | 分類 | 技術・構成 | 現在の用途・実装状況 |

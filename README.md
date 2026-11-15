@@ -75,8 +75,15 @@ npm install
 npm run dev
 ```
 
-### GitHub Pages の有効化手順（リポジトリをPublicにした後、初回1回のみ）
+### GitHub Pages の有効化手順（提出直前にリポジトリをPublicにした後、1回のみ）
 1. GitHubリポジトリ上部の **「Settings（設定）」** タブを開きます。
-2. 左メニューの **「Pages」** をクリックします。
-3. **「Build and deployment」** の **「Source」** を **`GitHub Actions`** に変更します。
-4. 自動的に [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) が実行され、約1分で **`https://amemiyakana890.github.io/Rainy-Reminder/`** にWebアプリが公開されます。
+2. 一番下の「Danger Zone」からリポジトリを **「Public」** に変更します（※Privateの間はビルド検査のみ自動実行され、404エラーが出ないよう自動でデプロイを待機します）。
+3. 左メニューの **「Pages」** をクリックし、**「Build and deployment」** の **「Source」** を **`GitHub Actions`** に変更します。
+4. 上部の **「Actions」** タブからワークフローを再実行（または1回プッシュ）すると、約1分で **`https://amemiyakana890.github.io/Rainy-Reminder/`** にWebアプリが公開されます。
+
+---
+
+## 6. 著作権・無断流用禁止について（All Rights Reserved）
+
+本リポジトリは発表会・審査への提出を目的として公開しています。
+本プロジェクトに含まれるソースコード、UIデザイン、イラスト、仕様書等の著作権はすべて開発者（作成チーム）に帰属します。**無断での複製・転載・改変・他作品への流用（盗用）を固く禁じます。**

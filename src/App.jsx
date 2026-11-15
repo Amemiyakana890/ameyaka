@@ -889,7 +889,7 @@ export default function App() {
               <div className="main-scroll-inner">
                 {renderActiveView()}
 
-                {/* 公開審査・運営提出用フッター（GitHub各資料への相互リンク ＆ 個人情報保護表記） */}
+                {/* 公開審査・運営提出用フッター（GitHub各資料への相互リンク ＆ 個人情報保護・著作権表記） */}
                 <footer className="public-docs-footer">
                   <div className="public-privacy-note">
                     🛡️ プライバシー保護設計：ログイン不要・GPS（現在地）不使用・個人情報の外部送信なし
@@ -924,8 +924,11 @@ export default function App() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      プライバシーポリシー・利用規約
+                      プライバシー・著作権規約
                     </a>
+                  </div>
+                  <div className="public-copyright-note">
+                    © 2026 ameyaka Project — All Rights Reserved.（無断複製・転載・流用禁止）
                   </div>
                 </footer>
               </div>

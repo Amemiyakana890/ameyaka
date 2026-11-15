@@ -1,4 +1,6 @@
 # GitHub Pages 自動ビルド・公開ワークフロー
+# ※リポジトリがPrivate（非公開）の間はビルド検証（build）のみを実行して緑色✅で完了し、
+#   Public（公開）に切り替えた後は自動的にGitHub Pagesへのデプロイ（deploy）まで実行します。
 name: Deploy to GitHub Pages
 
 on:
@@ -11,6 +13,10 @@ permissions:
   contents: read
   pages: write
   id-token: write
+
+# Node.js 20 非推奨警告を解消し Node.js 24 ランタイムで実行
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 concurrency:
   group: 'pages'
@@ -26,7 +32,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
@@ -35,12 +41,15 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-      - name: Upload Pages artifact
+      - name: Upload Pages artifact (Public時のみ実行)
+        if: ${{ !github.event.repository.private }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: './dist'
 
   deploy:
+    # リポジトリがPrivateの間は自動スキップして404エラーを防止（Publicになった時点で自動有効化）
+    if: ${{ !github.event.repository.private }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

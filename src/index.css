@@ -400,6 +400,12 @@ select {
   text-decoration: underline;
 }
 
+.public-copyright-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 .view-container {
   width: 100%;
   max-width: 760px;

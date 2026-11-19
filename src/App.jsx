@@ -44,16 +44,17 @@ import {
 } from './services/notificationService';
 import { PRESET_REGIONS, getRegionById } from './data/regions';
 
-// 初期設定値（仕様書 4.2 に準拠 ＋ 個別目的地リスト対応）
+// 初期設定値（仕様書 4.2 に準拠 ＋ 21時30分過ぎの夜間撮影・東京・Open-Meteo実天気連携対応）
+const SETTINGS_STORAGE_KEY = 'ameyaka_settings_v2';
 const DEFAULT_SETTINGS = {
-  regionId: 'shibuya',
+  regionId: 'tokyo',
   enableDeparture: true,
   enableReturn: true,
   enableEnhanced: true,
-  departureTime: '08:30',
-  departureNotifyTime: '08:00',
-  returnTime: '18:30',
-  returnNotifyTime: '18:00',
+  departureTime: '22:00',
+  departureNotifyTime: '21:30',
+  returnTime: '23:00',
+  returnNotifyTime: '22:30',
   rainThreshold: 40,
   optimizeDuplicate: true,
   customDestinations: []
@@ -205,7 +206,7 @@ export default function App() {
   // 設定の読み込み（LocalStorage対応・Webhook URLはブラウザーに一切保存しない）
   const [settings, setSettings] = useState(() => {
     try {
-      const saved = localStorage.getItem('ameyaka_settings');
+      const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
       if (!saved) return DEFAULT_SETTINGS;
 
       const savedSettings = JSON.parse(saved);
@@ -216,9 +217,9 @@ export default function App() {
       ) {
         delete savedSettings.discordWebhookUrl;
         try {
-          localStorage.setItem('ameyaka_settings', JSON.stringify(savedSettings));
+          localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(savedSettings));
         } catch {
-          localStorage.removeItem('ameyaka_settings');
+          localStorage.removeItem(SETTINGS_STORAGE_KEY);
         }
       }
       return { ...DEFAULT_SETTINGS, ...savedSettings };
@@ -227,8 +228,8 @@ export default function App() {
     }
   });
 
-  // 天気モード（'demo_rainy' | 'demo_sunny' | 'real_api'）
-  const [weatherMode, setWeatherMode] = useState('demo_rainy');
+  // 天気モード（'demo_rainy' | 'demo_sunny' | 'real_api'：初期状態は東京・Open-Meteo実天気API）
+  const [weatherMode, setWeatherMode] = useState('real_api');
   const [weather, setWeather] = useState(() =>
     getRainyDemoWeather(settings.regionId, settings.rainThreshold, settings)
   );
@@ -363,7 +364,7 @@ export default function App() {
     delete safeSettings.discordWebhookUrl;
     setSettings(safeSettings);
     try {
-      localStorage.setItem('ameyaka_settings', JSON.stringify(safeSettings));
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(safeSettings));
     } catch {
       // ストレージ制限時はメモリ上で保持
     }
@@ -689,19 +690,30 @@ export default function App() {
       });
     }
 
-    // 重複抑制ログをクリアし、撮影リモコンを自動で最小化、ホーム画面からスタート
+    // 21時30分過ぎの撮影条件（地域＝東京、予定時刻＝21:30通知／22:00出発・22:30通知／23:00帰宅）をセット
+    const nightTokyoSettings = {
+      ...settings,
+      regionId: 'tokyo',
+      departureTime: '22:00',
+      departureNotifyTime: '21:30',
+      returnTime: '23:00',
+      returnNotifyTime: '22:30'
+    };
+    handleSaveSettings(nightTokyoSettings);
+
+    // 重複抑制ログをクリアし、撮影リモコンを自動で最小化、Open-Meteo実天気API＆傘＝自宅（玄関）のホーム画面からスタート
     clearTodaySentLog();
     firedMinuteKeysRef.current.clear();
     setActiveToast(null);
     setIsNotifModalOpen(false);
     setIsIosGuideOpen(false);
     setIsRemoteOpen(false);
-    setWeatherMode('demo_rainy');
+    setWeatherMode('real_api');
     setUmbrellaLocation('home');
     setActiveTab('home');
     setIsAutoTourRunning(true);
     setAutoTourElapsedSec(0);
-    setAutoTourStepLabel('見どころ1 [00-11s] ホームで雨予報を確認');
+    setAutoTourStepLabel('見どころ1 [00-11s] ホームで天気予報を確認（東京・Open-Meteo）');
     window.setTimeout(() => scrollDemoScreenTo(0), 60);
 
     // 1秒ごとの経過秒数カウンター
@@ -717,20 +729,21 @@ export default function App() {
       autoTourTimersRef.current.push(id);
     };
 
-    // 【見どころ1】05.5秒（冒頭余白のあと）：ホーム画面を下へスクロールして時間帯別降水確率＆今日の予定を表示
+    // 【見どころ1】05.5秒（冒頭余白のあと）：ホーム画面を下へスクロールして時間帯別降水確率＆今日の予定（21:30〜）を表示
     scheduleStep(5500, () => {
       setAutoTourStepLabel('見どころ1 [05-11s] 時間帯別降水確率＆今日の予定');
       scrollDemoScreenTo(250);
     });
 
-    // 【見どころ2】11.5秒：ホーム画面トップへ戻り、朝の「出発前通知（08:00想定）」を発火
+    // 【見どころ2】11.5秒：ホーム画面トップへ戻り、「出発前通知（21:30）」を発火
     scheduleStep(11500, () => {
       scrollDemoScreenTo(0);
       clearTodaySentLog();
-      setAutoTourStepLabel('見どころ2 [11-17s] 朝の出発前通知（08:00）');
+      setAutoTourStepLabel('見どころ2 [11-17s] 出発前通知（21:30）');
       dispatchNotification({
         type: 'departure',
         forceLocation: 'home',
+        overrideSettings: nightTokyoSettings,
         source: 'manual_test'
       });
     });
@@ -740,22 +753,23 @@ export default function App() {
       setActiveToast(null);
     });
 
-    // 【見どころ2】17.8秒：傘がまだ玄関に残っているため、出発10分前の「強化通知（08:20想定）」を発火
+    // 【見どころ2】17.8秒：傘がまだ自宅（玄関）に残っているため、出発10分前の「強化通知（21:50）」を発火
     scheduleStep(17800, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('見どころ2 [18-25s] 傘が玄関なら出発10分前に強化通知');
+      setAutoTourStepLabel('見どころ2 [18-25s] 傘が玄関なら出発10分前に強化通知（21:50）');
       dispatchNotification({
         type: 'enhanced',
         forceLocation: 'home',
+        overrideSettings: nightTokyoSettings,
         source: 'manual_test'
       });
     });
 
-    // 【見どころ3】25.0秒：通知を閉じ、「傘の状態」タブへ遷移（マイ傘1本＆市販スマートタグ検知）
+    // 【見どころ3】25.0秒：通知を閉じ、「傘の状態」タブへ遷移（自宅の傘＆市販スマートタグ検知）
     scheduleStep(25000, () => {
       setActiveToast(null);
       setActiveTab('umbrella');
-      setAutoTourStepLabel('見どころ3 [25-31s] 傘の状態（マイ傘＆スマートタグ）');
+      setAutoTourStepLabel('見どころ3 [25-31s] 傘の状態（自宅・スマートタグ検知）');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
@@ -765,20 +779,21 @@ export default function App() {
       scrollDemoScreenTo(340);
     });
 
-    // 【見どころ3】34.0秒：上へスクロールして戻り、傘の検知場所を「🏠 玄関」→「🏢 会社」へ切り替え（会社を見守る）
+    // 【見どころ3】34.0秒：上へスクロールして戻り、傘の検知場所を「🏠 自宅（玄関）」→「🏢 会社」へ切り替え（会社を見守る）
     scheduleStep(34000, () => {
       scrollDemoScreenTo(0);
       setUmbrellaLocation('office');
       setAutoTourStepLabel('見どころ3 [34-39s] 傘の状態：会社を見守る');
     });
 
-    // 【見どころ4へ接続】39.2秒：傘が会社にある日の夕方、「帰宅前通知（18:00想定・会社の置き傘）」を発火
+    // 【見どころ4へ接続】39.2秒：傘が会社にあるとき、「帰宅前通知（22:30・会社の置き傘）」を発火
     scheduleStep(39200, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('見どころ4 [39-45s] 傘が会社にある日は帰宅前に通知');
+      setAutoTourStepLabel('見どころ4 [39-45s] 傘が会社にある時は帰宅前に通知（22:30）');
       dispatchNotification({
         type: 'return',
         forceLocation: 'office',
+        overrideSettings: nightTokyoSettings,
         source: 'manual_test'
       });
     });
@@ -796,11 +811,11 @@ export default function App() {
       scrollDemoScreenTo(220);
     });
 
-    // 52.5秒：最後にホーム画面（傘＝玄関）に戻してエンディング
+    // 52.5秒：最後に傘の位置を「🏠 自宅（玄関）」に戻してホーム画面でエンディング
     scheduleStep(52500, () => {
       setUmbrellaLocation('home');
       setActiveTab('home');
-      setAutoTourStepLabel('🎬 フィナーレ（ホーム画面）');
+      setAutoTourStepLabel('🎬 フィナーレ（ホーム画面・自宅）');
       window.setTimeout(() => scrollDemoScreenTo(0), 60);
     });
 
@@ -1157,7 +1172,7 @@ export default function App() {
                   </div>
                   <div className="public-docs-links">
                     <a
-                      href="https://github.com/Amemiyakana890/Rainy-Reminder"
+                      href="https://github.com/Amemiyakana890/ameyaka"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1165,7 +1180,7 @@ export default function App() {
                     </a>
                     <span>・</span>
                     <a
-                      href="https://github.com/Amemiyakana890/Rainy-Reminder/blob/main/docs/spec.md"
+                      href="https://github.com/Amemiyakana890/ameyaka/blob/main/docs/spec.md"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1173,7 +1188,7 @@ export default function App() {
                     </a>
                     <span>・</span>
                     <a
-                      href="https://github.com/Amemiyakana890/Rainy-Reminder/blob/main/docs/technology.md"
+                      href="https://github.com/Amemiyakana890/ameyaka/blob/main/docs/technology.md"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1181,7 +1196,7 @@ export default function App() {
                     </a>
                     <span>・</span>
                     <a
-                      href="https://github.com/Amemiyakana890/Rainy-Reminder/blob/main/docs/privacy-terms.md"
+                      href="https://github.com/Amemiyakana890/ameyaka/blob/main/docs/privacy-terms.md"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
@@ -1292,6 +1307,13 @@ export default function App() {
               <div className="remote-row-group">
                 <span className="remote-group-label">天気切替</span>
                 <div className="remote-mini-pills">
+                  <button
+                    type="button"
+                    className={`remote-mini-btn ${weatherMode === 'real_api' ? 'active' : ''}`}
+                    onClick={() => setWeatherMode('real_api')}
+                  >
+                    🌐 実天気
+                  </button>
                   <button
                     type="button"
                     className={`remote-mini-btn ${weatherMode === 'demo_rainy' ? 'active' : ''}`}

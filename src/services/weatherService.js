@@ -199,15 +199,16 @@ function evaluateWeatherWithSettings(rawWeather, region, settings = {}) {
     }
   }
 
-  // 3時間ごとの降水確率ミニチャート用データ（6時〜21時）
+  // 3時間ごとの降水確率ミニチャート用データ（6時〜21時：22時以降の夜間予定でも21時枠をハイライト表示）
   const slotHours = [6, 9, 12, 15, 18, 21];
+  const windowStartHour = Math.min(startH, 21);
   const hourlySlots = slotHours.map((h) => {
     const prob = probs[h] ?? 0;
     return {
       hour: h,
       label: `${h}時`,
       prob,
-      isTargetWindow: h >= startH && h <= endH,
+      isTargetWindow: h >= windowStartHour && h <= endH,
       isRainy: prob >= threshold
     };
   });

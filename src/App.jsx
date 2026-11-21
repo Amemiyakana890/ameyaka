@@ -44,17 +44,17 @@ import {
 } from './services/notificationService';
 import { PRESET_REGIONS, getRegionById } from './data/regions';
 
-// 初期設定値（仕様書 4.2 に準拠 ＋ 21時30分過ぎの夜間撮影・東京・Open-Meteo実天気連携対応）
-const SETTINGS_STORAGE_KEY = 'ameyaka_settings_v2';
+// 初期設定値（仕様書 4.2 に準拠：東京・Open-Meteo実天気連携・朝08:30出発／夕方18:30帰宅の標準スケジュール）
+const SETTINGS_STORAGE_KEY = 'ameyaka_settings_v3';
 const DEFAULT_SETTINGS = {
   regionId: 'tokyo',
   enableDeparture: true,
   enableReturn: true,
   enableEnhanced: true,
-  departureTime: '22:00',
-  departureNotifyTime: '21:30',
-  returnTime: '23:00',
-  returnNotifyTime: '22:30',
+  departureTime: '08:30',
+  departureNotifyTime: '08:00',
+  returnTime: '18:30',
+  returnNotifyTime: '18:00',
   rainThreshold: 40,
   optimizeDuplicate: true,
   customDestinations: []
@@ -690,16 +690,16 @@ export default function App() {
       });
     }
 
-    // 21時30分過ぎの撮影条件（地域＝東京、予定時刻＝21:30通知／22:00出発・22:30通知／23:00帰宅）をセット
-    const nightTokyoSettings = {
+    // 標準スケジュール条件（地域＝東京、予定時刻＝08:00通知／08:30出発・18:00通知／18:30帰宅）をセット
+    const standardTokyoSettings = {
       ...settings,
       regionId: 'tokyo',
-      departureTime: '22:00',
-      departureNotifyTime: '21:30',
-      returnTime: '23:00',
-      returnNotifyTime: '22:30'
+      departureTime: '08:30',
+      departureNotifyTime: '08:00',
+      returnTime: '18:30',
+      returnNotifyTime: '18:00'
     };
-    handleSaveSettings(nightTokyoSettings);
+    handleSaveSettings(standardTokyoSettings);
 
     // 重複抑制ログをクリアし、撮影リモコンを自動で最小化、Open-Meteo実天気API＆傘＝自宅（玄関）のホーム画面からスタート
     clearTodaySentLog();
@@ -729,21 +729,21 @@ export default function App() {
       autoTourTimersRef.current.push(id);
     };
 
-    // 【見どころ1】05.5秒（冒頭余白のあと）：ホーム画面を下へスクロールして時間帯別降水確率＆今日の予定（21:30〜）を表示
+    // 【見どころ1】05.5秒（冒頭余白のあと）：ホーム画面を下へスクロールして時間帯別降水確率＆今日の予定を表示
     scheduleStep(5500, () => {
       setAutoTourStepLabel('見どころ1 [05-11s] 時間帯別降水確率＆今日の予定');
       scrollDemoScreenTo(250);
     });
 
-    // 【見どころ2】11.5秒：ホーム画面トップへ戻り、「出発前通知（21:30）」を発火
+    // 【見どころ2】11.5秒：ホーム画面トップへ戻り、「出発前通知（08:00）」を発火
     scheduleStep(11500, () => {
       scrollDemoScreenTo(0);
       clearTodaySentLog();
-      setAutoTourStepLabel('見どころ2 [11-17s] 出発前通知（21:30）');
+      setAutoTourStepLabel('見どころ2 [11-17s] 出発前通知（08:00）');
       dispatchNotification({
         type: 'departure',
         forceLocation: 'home',
-        overrideSettings: nightTokyoSettings,
+        overrideSettings: standardTokyoSettings,
         source: 'manual_test'
       });
     });
@@ -753,14 +753,14 @@ export default function App() {
       setActiveToast(null);
     });
 
-    // 【見どころ2】17.8秒：傘がまだ自宅（玄関）に残っているため、出発10分前の「強化通知（21:50）」を発火
+    // 【見どころ2】17.8秒：傘がまだ自宅（玄関）に残っているため、出発10分前の「強化通知（08:20）」を発火
     scheduleStep(17800, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('見どころ2 [18-25s] 傘が玄関なら出発10分前に強化通知（21:50）');
+      setAutoTourStepLabel('見どころ2 [18-25s] 傘が玄関なら出発10分前に強化通知（08:20）');
       dispatchNotification({
         type: 'enhanced',
         forceLocation: 'home',
-        overrideSettings: nightTokyoSettings,
+        overrideSettings: standardTokyoSettings,
         source: 'manual_test'
       });
     });
@@ -786,14 +786,14 @@ export default function App() {
       setAutoTourStepLabel('見どころ3 [34-39s] 傘の状態：会社を見守る');
     });
 
-    // 【見どころ4へ接続】39.2秒：傘が会社にあるとき、「帰宅前通知（22:30・会社の置き傘）」を発火
+    // 【見どころ4へ接続】39.2秒：傘が会社にあるとき、「帰宅前通知（18:00・会社の置き傘）」を発火
     scheduleStep(39200, () => {
       clearTodaySentLog();
-      setAutoTourStepLabel('見どころ4 [39-45s] 傘が会社にある時は帰宅前に通知（22:30）');
+      setAutoTourStepLabel('見どころ4 [39-45s] 傘が会社にある時は帰宅前に通知（18:00）');
       dispatchNotification({
         type: 'return',
         forceLocation: 'office',
-        overrideSettings: nightTokyoSettings,
+        overrideSettings: standardTokyoSettings,
         source: 'manual_test'
       });
     });

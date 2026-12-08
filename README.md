@@ -75,11 +75,12 @@ npm install
 npm run dev
 ```
 
-### GitHub Pages の有効化手順（提出直前にリポジトリをPublicにした後、1回のみ）
+### GitHub Pages の有効化・自動公開手順
+本リポジトリは公開（Public）状態のため、`main` ブランチへのプッシュ時に [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) によって自動ビルド＆GitHub Pages デプロイが実行されます。初回のみ以下の設定を確認してください。
+
 1. GitHubリポジトリ上部の **「Settings（設定）」** タブを開きます。
-2. 一番下の「Danger Zone」からリポジトリを **「Public」** に変更します（※Privateの間はビルド検査のみ自動実行され、404エラーが出ないよう自動でデプロイを待機します）。
-3. 左メニューの **「Pages」** をクリックし、**「Build and deployment」** の **「Source」** を **`GitHub Actions`** に変更します。
-4. 上部の **「Actions」** タブからワークフローを再実行（または1回プッシュ）すると、約1分で **`https://amemiyakana890.github.io/ameyaka/`** にWebアプリが公開されます。
+2. 左メニューの **「Pages」** をクリックし、**「Build and deployment」** の **「Source」** を **`GitHub Actions`** に設定します。
+3. `main` ブランチへのプッシュ（または **「Actions」** タブからの手動実行）が完了すると、約1分で **`https://amemiyakana890.github.io/ameyaka/`** にWebアプリが公開されます。
 
 ---
 
